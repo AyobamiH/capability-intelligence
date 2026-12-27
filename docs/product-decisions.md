@@ -1,5 +1,9 @@
 # Product Decisions
 
+## Customer decision correction — 27 December 2026
+
+Conflicting skill names and partial coverage in real first use justify a patch. Use descriptions to corroborate task fit, defer plausible external effects and state the source scope even when abstaining. This deterministic policy is not semantic understanding. Preserve local-only observations; no second real producer justifies issuer infrastructure (CI-008). No allowlisted evidence selects an active cached version (CI-009). Keep those two investigations conditional. Do not change the hosted, execution or browser roadmap. Existing npm versions are immutable; a fix needs separate protected validation and maintainer approval.
+
 ## Current Product
 
 Capability Intelligence remains a standalone, public-source, local-first alpha for a technical operator. It inventories capability metadata and evidence state. It does not execute capabilities, run autonomous coding workflows, or verify engineering outcomes.
@@ -49,13 +53,6 @@ The hosted architecture is deferred product research. No accounts, organisation 
 - Should connector enabled flags remain lifecycle hints or move entirely to metadata?
 - Which non-Chromium browsers become supported if the product is distributed?
 - What operational support level is sustainable as public users exercise additional environments?
-
-
-## Distribution reconciliation — 2026-10-09
-
-Candidate `0.2.0` reconciles npm with the current GitHub implementation under the owner-authorised package update objective. Local validation, tarball inspection, clean installation, and authenticated publication are required. Registry publication is pending; existing product authority and execution boundaries remain unchanged.
-
-Validation evidence: Passed npm run check (43 tests and strict live source coverage), coverage, outcome search and all four receipt tests. A fresh-cache tarball install and CLI help passed; package-path and credential-pattern checks found no issues. Registry publication and post-publication installation remain pending.
 
 
 ## Registry acceptance — 2026-10-10

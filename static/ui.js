@@ -57,7 +57,9 @@ function configureInventory(inventory) {
 
 function renderSummary(inventory) {
   const passed = inventory.coverage.status === "passed";
-  const statusText = passed ? "Source accounting passed" : "Source accounting needs review";
+  const statusText = !passed ? "Source accounting needs review" :
+    inventory.summary.artifacts ? "Source accounting passed" : "No metadata found";
+  elements.rows.dataset.empty = String(!inventory.summary.artifacts);
   const detailText = `${inventory.coverage.unlabelledManifests} unlabelled manifests retained`;
   elements.coverage.replaceChildren(textNode("span", statusText), textNode("span", detailText, "coverage-detail"));
   elements.coverage.setAttribute("aria-label", `${statusText}; ${detailText}`);
@@ -80,7 +82,9 @@ function renderPage(page, onSelect) {
   elements.previous.disabled = !page.hasPrevious;
   elements.next.disabled = !page.hasNext;
   if (!page.items.length) {
-    const cell = node("td", "empty-state", "No capabilities match these filters.");
+    const cell = node("td", "empty-state", elements.rows.dataset.empty === "true"
+      ? "No supported metadata found. Check Sources below, then restart with --home pointing to the intended profile."
+      : "No capabilities match these filters.");
     cell.colSpan = 5;
     const row = document.createElement("tr");
     row.append(cell);

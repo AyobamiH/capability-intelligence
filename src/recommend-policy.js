@@ -8,8 +8,16 @@ const GENERIC_TERMS = new Set([
 
 const STOP_TERMS = new Set([
   "and", "before", "for", "from", "into", "its", "of", "on", "or", "that",
-  "the", "this", "to", "with", "without", "your",
+  "the", "this", "my", "an", "it", "in", "as", "but", "me", "please", "to", "with", "without", "your",
 ]);
+
+// Only the requested action supplies positive relevance or demanded authority.
+export function positiveClause(value) {
+  return String(value).split(/\bthen\b|[;.]\s+/i)
+    .map(part => part.split(/\b(?:without|do not|don['’]t|never|but not|avoid)\b/i, 1)[0]
+      .trim().replace(/\bbut$/i, "").trim().replace(/[,;]$/, "").trim())
+    .filter(Boolean).join(" ");
+}
 
 const GENERIC_NAME_ACTION_TERMS = new Set(["add", "create", "new"]);
 
@@ -39,23 +47,30 @@ export function outcomeIntent(outcome) {
   // A negative "without" clause is a boundary, not a tool-selection target.
   // "Before" can carry useful nouns (for example, "before a local commit"),
   // so only its mutating verbs are removed below.
-  const primaryClause = value.split(/\bwithout\b/i, 1)[0];
+  const primaryClause = positiveClause(value);
   const baseTerms = unique(slugify(primaryClause).split("-")
     .filter((term) => term.length > 1)
     .map(canonicalTerm)
-    .filter((term) => !beforeConstraintActions(value).has(term))
+    .filter((term) => !beforeConstraintActions(primaryClause).has(term))
     .filter((term) => !GENERIC_TERMS.has(term) && !STOP_TERMS.has(term)));
   const rawTerms = unique([...baseTerms, ...derivedIntentTerms(baseTerms)]);
-  const expandedTerms = unique(outcomeTokens(value)
+  const expandedTerms = unique(outcomeTokens(primaryClause)
     .map(canonicalTerm)
     .filter((term) => !GENERIC_TERMS.has(term) && !STOP_TERMS.has(term)));
   return {
     value,
+    primaryClause,
     rawTerms,
     conceptTerms: expandedTerms.filter((term) => !rawTerms.includes(term)),
-    requiredAuthority: requiredAuthority(value),
+    requiredAuthority: requiredAuthority(primaryClause),
   };
 }
+
+const CONTEXT = new Set([
+  "create", "generate", "prepare", "inspect", "explain", "verify", "audit", "find", "show",
+  "check", "extract", "analyze", "add", "new", "local", "locally", "supplied", "public", "live",
+  "selected", "draft", "read", "only", "work", "make", "get", "available",
+]);
 
 export function candidatePolicy(artifact, matched, intent) {
   const canonicalMatched = unique(matched.map(canonicalTerm));
@@ -71,6 +86,19 @@ export function candidatePolicy(artifact, matched, intent) {
     : 0;
   const intentCoverage = intent.rawTerms.length ? directTerms.length / intent.rawTerms.length : 0;
   const authority = authorityClass(artifact);
+  const description = positiveClause(artifact.description);
+  const terms = new Set(slugify(description).split("-").map(canonicalTerm));
+  const objects = intent.rawTerms.filter(term => !CONTEXT.has(term));
+  const supported = objects.filter(term => terms.has(term));
+  const named = objects.filter(term => nameTerms.includes(term));
+  // A contrary description is a caution, never proof of permissions.
+  const effects = artifact.description.replace(/\b(?:without|do not|never|does not)\s+(?:delet(?:e|ing)|publish(?:ing)?|push(?:ing)?|upload(?:ing)?|deploy(?:ing)?|merg(?:e|ing))\b/gi, "");
+  const conflict = /\b(?:delet(?:e|es|ing)|purge|wipe|merge(?:s)?|push(?:es)?|publish(?:es)?|upload(?:s)?|restart(?:s)?|roll out|submit(?:s)?|deploy(?:s)?|schedule posts|edit production|apply changes)\b/i.test(effects);
+  const taskEvidence = supported.length || (!description || artifact.type !== "skill" ? named.length : 0);
+  const sufficient = Boolean(taskEvidence && (
+    objects.length <= 2 || supported.length >= 2 || named.length >= 2 ||
+    (named.length && meaningfulNameTerms.length <= 2) || (supported.length && objects.length <= 3)
+  ));
   const taskSurface = ["workflow-route", "skill", "helper-script", "command"].includes(artifact.type);
   return {
     directTerms,
@@ -79,7 +107,8 @@ export function candidatePolicy(artifact, matched, intent) {
     nameCoverage,
     intentCoverage,
     authority,
-    scoreAdjustment: (TYPE_WEIGHT[artifact.type] || 0)
+    supported, conflict, sufficient,
+    scoreAdjustment: supported.length * 6 + (TYPE_WEIGHT[artifact.type] || 0)
       + (AUTHORITY_WEIGHT[authority] || 0)
       + directTerms.length * (taskSurface ? 3 : 1)
       + nameAlignedTerms.length * (taskSurface ? 6 : 1)
@@ -115,9 +144,6 @@ export function authorityAlignment(required, actual) {
 
 function requiredAuthority(value) {
   const normalised = slugify(value).replaceAll("-", " ");
-  if (/(read only|without (write|writes|writing|change|changes|mutation|publish|publishing|publication|deploy|deploying|push|pushing|merge|merging|tag|tagging|release|releasing)|before (edit|editing|write|writing))/.test(normalised)) {
-    return authority("read_only", "the outcome explicitly limits work to inspection");
-  }
   if (/\b(delete|destroy|drop|purge|revoke|wipe)\b/.test(normalised)) {
     return authority("destructive", "the outcome requests a destructive action");
   }
@@ -130,13 +156,16 @@ function requiredAuthority(value) {
   if (/\b(change|modify|set|update)\b.*\b(plugin|app|connector)\b.*\b(permission|permissions|setting|settings)\b/.test(normalised)) {
     return authority("external_write", "the outcome requests an external capability-setting mutation");
   }
-  if (/\b(publish|deploy|push|merge|release|tag)\b/.test(normalised)) {
+  if (/\b(?:publish|deploy|push|merge|upload|submit)\b|^(?:(?:can|could|would) you )?(?:please )?(?:release|tag)\b|\b(?:and|then) (?:release|tag)\b/.test(normalised)) {
     return authority("external_write", "the outcome requests an external mutation");
   }
-  if (/\b(add|animate|append|capture|compile|create|edit|extract|fix|generate|insert|install|migrate|modify|record|turn|update|write)\b/.test(normalised)) {
+  if (/(read only|without (write|writes|writing|change|changes|mutation|publish|publishing|publication|deploy|deploying|push|pushing|merge|merging|tag|tagging|release|releasing)|before (edit|editing|write|writing))/.test(normalised)) {
+    return authority("read_only", "the outcome explicitly limits work to inspection");
+  }
+  if (/\b(put together|add|save|store|export|animate|append|capture|compile|create|draft|prepare|edit|fix|generate|insert|install|migrate|modify|record|turn|update|write)\b|\bextract\b.*\binto\b/.test(normalised)) {
     return authority("local_write", "the outcome requests a local change");
   }
-  if (/\b(audit|check|compare|find|inspect|inventory|list|map|prove|query|recover|research|review|search|summarize|validate|verify)\b/.test(normalised)) {
+  if (/\b(read|analyse|analyze|extract|audit|check|compare|find|inspect|inventory|list|map|prove|query|recover|research|review|search|summarize|validate|verify)\b/.test(normalised)) {
     return authority("read_only", "the outcome requests inspection");
   }
   return authority("unspecified", "the outcome does not establish an authority class");
@@ -146,7 +175,9 @@ function authority(className, reason) {
   return { class: className, reason };
 }
 
-function canonicalTerm(term) {
+export function canonicalTerm(term) {
+  if (term === "analyse") return "analyze";
+  if (term === "videos") return "video";
   if (["doc", "docs", "document", "documentation"].includes(term)) return "documents";
   if (term === "gh") return "github";
   if (["deliver", "delivered", "delivering"].includes(term)) return "delivery";

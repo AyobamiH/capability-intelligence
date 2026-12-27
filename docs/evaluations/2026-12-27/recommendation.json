@@ -1,0 +1,107 @@
+{
+  "outcome": "Create a narrated product demo from my screen recording and script, without publishing",
+  "coverage": {
+    "status": "passed",
+    "available": 2,
+    "absent": 12,
+    "artifacts": 24,
+    "failures": 0,
+    "limitation": "Only available allowlisted metadata was compared. Match confidence does not establish readiness."
+  },
+  "status": "candidate_found",
+  "confidence": "high",
+  "requiredAuthority": {
+    "class": "local_write",
+    "reason": "the outcome requests a local change"
+  },
+  "automaticAction": false,
+  "recommendation": {
+    "artifact": {
+      "id": "skill:shared-agent-skills:studio-cut:studio-cut-skill-md",
+      "name": "studio-cut",
+      "type": "skill",
+      "source": "shared-agent-skills",
+      "description": "Combine a screen recording and supplied script into a narrated product demo video with synchronised voiceover, saved to a local draft.",
+      "capabilities": [
+        "video"
+      ],
+      "lifecycle": {
+        "discovered": "yes",
+        "present": "yes",
+        "installed": "yes",
+        "enabled": "unknown",
+        "authenticated": "unknown",
+        "runnable": "unknown",
+        "verified": "unknown"
+      },
+      "risk": {
+        "level": "unknown",
+        "reasons": [
+          "skill effects not established by metadata"
+        ]
+      },
+      "classificationEvidence": "inferred",
+      "permissionLevel": null,
+      "dependencies": null
+    },
+    "queryScore": 35,
+    "recommendationScore": 111,
+    "matched": [
+      "narrated",
+      "product",
+      "demo",
+      "screen",
+      "recording",
+      "and",
+      "script"
+    ],
+    "matchedMeaningfulTerms": [
+      "narrated",
+      "product",
+      "demo",
+      "screen",
+      "recording",
+      "script"
+    ],
+    "matchEvidence": {
+      "supported": [
+        "narrated",
+        "product",
+        "demo",
+        "screen",
+        "recording",
+        "script"
+      ],
+      "sufficient": true,
+      "conflict": false,
+      "directTerms": [
+        "narrated",
+        "product",
+        "demo",
+        "screen",
+        "recording",
+        "script"
+      ],
+      "conceptTerms": [],
+      "nameAlignedTerms": [],
+      "nameCoverage": 0,
+      "intentCoverage": 0.8571428571428571
+    },
+    "authority": "unknown",
+    "authorityAlignment": "unproven",
+    "readiness": "installed",
+    "blockers": [
+      "enabled is not proven",
+      "authenticated is not proven",
+      "runnable is not proven",
+      "verified is not proven"
+    ]
+  },
+  "alternatives": [],
+  "deferred": [],
+  "nextSafeStep": "Inspect the candidate, then prove its readiness gates: enabled is not proven; authenticated is not proven; runnable is not proven; verified is not proven.",
+  "boundary": [
+    "No capability was installed, enabled, authenticated, or invoked.",
+    "Execution requires a separate authority decision outside this recommendation."
+  ]
+}

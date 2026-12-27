@@ -2,25 +2,28 @@ import fs from "node:fs";
 import path from "node:path";
 import { createArtifact, componentRisk } from "../model.js";
 import {
+  assertMetadataPath,
+  stableHash,
   parseFrontmatter,
   safeText,
-  slugify,
+  identitySlug,
   structuralResources,
   walkFiles,
 } from "../utils.js";
 import { inferCapabilities } from "../classify.js";
 
 export function parseSkillFile(filePath, context) {
-  const text = fs.readFileSync(filePath, "utf8");
+  assertMetadataPath(filePath);
+  const text = fs.readFileSync(filePath, "utf8").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
   const frontmatter = parseFrontmatter(text);
   const directory = path.dirname(filePath);
   const fallbackName = path.basename(directory);
   const name = frontmatter.name || fallbackName;
-  const description = frontmatter.description || firstParagraph(text);
+  const description = frontmatter.description || "";
   const resources = structuralResources(directory);
   const capabilities = inferCapabilities(name, description, frontmatter.category);
   return createArtifact({
-    id: `skill:${context.sourceKey}:${slugify(name)}:${context.pathKey}`,
+    id: `skill:${context.sourceKey}:${identitySlug(name)}:${context.pathKey}`,
     type: "skill",
     name,
     description,
@@ -34,13 +37,14 @@ export function parseSkillFile(filePath, context) {
       installed: context.installed ? "yes" : "unknown",
       enabled: "unknown",
       authenticated: "unknown",
-      runnable: Object.keys(resources).length ? "unknown" : "unknown",
+      runnable: "unknown",
       verified: "unknown",
     },
     risk: Object.keys(resources).includes("scripts")
       ? componentRisk("helper-script")
-      : { level: "low", reasons: [] },
+      : { level: "unknown", reasons: ["skill effects not established by metadata"] },
     metadata: {
+      sourceDigest: stableHash(JSON.stringify([context.identityPath || context.relativeLocation, text]), 64),
       category: safeText(frontmatter.category, 80) || null,
       status: safeText(frontmatter.status, 40) || null,
       resources,
@@ -58,7 +62,15 @@ export function scanSkillRoots(config) {
       sources.push(sourceResult(root.id, "absent", 0, 0, 0));
       continue;
     }
-    const files = walkFiles(root.path, (file) => path.basename(file) === "SKILL.md");
+    let files;
+    try {
+      files = walkFiles(root.path, (file) => path.basename(file) === "SKILL.md");
+    } catch {
+      sources.push(sourceResult(root.id, "failed", 0, 0, 0));
+      findings.push({ level: "error", source: root.id, code: "unsafe_or_unreadable_root",
+        message: "Skill root is linked, excluded or unreadable." });
+      continue;
+    }
     let represented = 0;
     let parseFailures = 0;
     for (const file of files) {
@@ -67,7 +79,7 @@ export function scanSkillRoots(config) {
         artifacts.push(
           parseSkillFile(file, {
             sourceKey: root.id,
-            pathKey: slugify(relative),
+            pathKey: identitySlug(relative),
             source: root.id,
             hosts: root.hosts,
             installed: true,
@@ -92,13 +104,4 @@ export function scanSkillRoots(config) {
 
 function sourceResult(id, status, records, represented, parseFailures) {
   return { id, status, records, represented, deduplicated: 0, parseFailures };
-}
-
-function firstParagraph(text) {
-  const body = text.replace(/^---[\s\S]*?---/, "");
-  const paragraph = body
-    .split(/\n\s*\n/)
-    .map((part) => part.replace(/^#+\s+.*$/gm, "").trim())
-    .find(Boolean);
-  return safeText(paragraph, 320);
 }

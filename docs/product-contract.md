@@ -46,6 +46,9 @@ It consumes metadata from those systems and explains what a specific environment
 28. Every marketplace index record remains represented even when its plugin manifest is not materialized; such a placeholder is discovered but `present=no` and exposes no invented surfaces or lifecycle readiness.
 29. Generic action words in capability names cannot outweigh the requested task object; recommendation reports intent coverage so broader context matches remain inspectable.
 30. Explicit local artifact actions such as add, animate, capture, and turn require local-write authority, while plugin/app/connector permission-setting changes and mutations to named external-app content require external-write authority.
+31. Every recommendation outcome, including abstention, reports source accounting and limits. Confidence concerns lexical fit only. Contrary effects and high-authority matches require separate review.
+32. Cached versions do not establish the active version. A matching manifest is not proof that catalogue children are installed. Structural file names cannot establish a current content match for receipt overlays.
+33. API advice and redacted download share the CLI policy. Only loopback GET requests are supported; restart to refresh the snapshot.
 
 ## Artifact Types
 

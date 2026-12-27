@@ -6,25 +6,33 @@ const state = {
   initialised: false,
   controller: null,
   searchTimer: null,
+  adviceRequest: null,
+  detailRequest: null,
 };
 
 bindEvents();
 refresh({ includeDiagnostics: true });
 
 function bindEvents() {
+  document.querySelector("#recommend").addEventListener("click", recommend);
+  ui.search.addEventListener("keydown", event => {
+    if (event.key === "Enter") recommend();
+  });
   ui.search.addEventListener("input", () => {
+    clearAdvice();
     clearTimeout(state.searchTimer);
     state.searchTimer = setTimeout(() => resetAndRefresh(), 180);
   });
   ui.type.addEventListener("change", resetAndRefresh);
   ui.risk.addEventListener("change", resetAndRefresh);
   ui.reset.addEventListener("click", () => {
+    clearAdvice();
     ui.search.value = "";
     ui.type.value = "";
     ui.risk.value = "";
     resetAndRefresh();
   });
-  ui.retry.addEventListener("click", () => refresh({ includeDiagnostics: !state.initialised }));
+  ui.retry.addEventListener("click", () => refresh({ includeDiagnostics: true }));
   ui.previous.addEventListener("click", () => {
     state.offset = Math.max(0, state.offset - state.limit);
     refresh();
@@ -75,17 +83,66 @@ async function refresh(options = {}) {
   }
 }
 
+function clearAdvice() {
+  state.adviceRequest?.abort();
+  document.querySelector("#advice").replaceChildren();
+}
+
+async function recommend() {
+  clearAdvice();
+  const panel = document.querySelector("#advice");
+  const outcome = ui.search.value.trim();
+  if (!outcome) {
+    panel.textContent = "Enter a specific task and target in the search box first.";
+    ui.search.focus();
+    return;
+  }
+  const controller = new AbortController();
+  state.adviceRequest = controller;
+  try {
+    const response = await fetch("/api/recommend?" + new URLSearchParams({ q: outcome }), { signal: controller.signal });
+    if (!response.ok) throw new Error();
+    const report = await response.json();
+    if (controller.signal.aborted) return;
+    const candidate = report.recommendation;
+    const add = (tag, text) => {
+      const element = document.createElement(tag);
+      element.textContent = text;
+      panel.append(element);
+      return element;
+    };
+    add("h2", candidate ? "Suggested: " + candidate.artifact.name : "No recommendation");
+    if (candidate) {
+      add("p", candidate.artifact.description || "No description supplied.");
+      add("p", "Match: " + report.confidence + " · Evidence: " + candidate.matchedMeaningfulTerms.join(", "));
+      add("p", "Requested: " + report.requiredAuthority.class + " · Candidate: " + candidate.authority + " · Alignment: " + candidate.authorityAlignment);
+      add("p", "Dependencies: " + (candidate.artifact.dependencies?.join(", ") || "unknown"));
+    }
+    add("p", report.coverage.limitation);
+    add("p", report.nextSafeStep);
+    if (candidate) add("button", "Inspect evidence").addEventListener("click", () => selectArtifact(candidate.artifact.id));
+  } catch (error) {
+    if (!controller.signal.aborted) panel.textContent = "Advice unavailable. Check the local server and try again.";
+  }
+}
+
 async function selectArtifact(id) {
+  state.detailRequest?.abort();
+  const controller = new AbortController();
+  state.detailRequest = controller;
   ui.renderDetailLoading();
   try {
-    const response = await fetch(`/api/artifact?id=${encodeURIComponent(id)}`);
+    const response = await fetch(`/api/artifact?id=${encodeURIComponent(id)}`, { signal: controller.signal });
     if (!response.ok) throw new Error("Capability detail is unavailable.");
-    ui.renderDetails(await response.json());
+    const detail = await response.json();
+    if (controller.signal.aborted) return;
+    ui.renderDetails(detail);
+    ui.detailsTitle.focus({ preventScroll: true });
     if (window.matchMedia("(max-width: 980px)").matches) {
       ui.details.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   } catch (error) {
-    ui.renderDetailError(error.message);
+    if (!controller.signal.aborted) ui.renderDetailError(error.message);
   }
 }
 

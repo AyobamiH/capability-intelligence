@@ -139,3 +139,16 @@ tbody tr:hover, tbody tr.selected { background: #182029; }
   .pagination { justify-content: space-between; }
   .pagination button { padding-inline: 10px; }
 }
+
+.decision { margin-top: 16px; min-width: 0; overflow-wrap: anywhere; }
+.actions { display: flex; align-items: center; gap: 10px 20px; flex-wrap: wrap; }
+.actions a { color: #89caff; font-size: 14px; padding: 10px 0; }
+.hint { color: #afbfce; font-size: 13px; line-height: 1.5; margin: 8px 0; }
+#advice:not(:empty) { margin-top: 14px; padding: 16px; background: #10202d; border-left: 3px solid #65b8ff; }
+#advice p { font-size: 14px; line-height: 1.45; margin: 7px 0; }
+#advice button { margin-top: 8px; }
+.details, .diagnostics, .host-results { overflow-wrap: anywhere; }
+@media (max-width: 680px) {
+  .pagination { gap: 4px; padding-inline: 8px; }
+  .pagination span { min-width: auto; }
+}

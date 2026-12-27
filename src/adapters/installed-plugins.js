@@ -3,7 +3,7 @@ import path from "node:path";
 import { createArtifact, componentRisk } from "../model.js";
 import { inferCapabilities } from "../classify.js";
 import { parseSkillFile } from "./skills.js";
-import { extractCapabilityLabels, readJson, safeText, slugify, stableHash, walkFiles } from "../utils.js";
+import { assertMetadataPath, isExcludedPath, extractCapabilityLabels, readJson, safeText, identitySlug, stableHash, walkFiles } from "../utils.js";
 
 const COMPONENT_DIRECTORIES = {
   agents: "agent",
@@ -17,6 +17,7 @@ const COMPONENT_DIRECTORIES = {
 export function scanInstalledPlugins(config) {
   const root = path.join(config.codexRoot, "plugins", "cache");
   if (!fs.existsSync(root)) return empty();
+  assertMetadataPath(root);
   const artifacts = [];
   const edges = [];
   const findings = [];
@@ -24,14 +25,14 @@ export function scanInstalledPlugins(config) {
   let parseFailures = 0;
 
   for (const marketplaceEntry of fs.readdirSync(root, { withFileTypes: true })) {
-    if (!marketplaceEntry.isDirectory()) continue;
+    if (!marketplaceEntry.isDirectory() || isExcludedPath(marketplaceEntry.name)) continue;
     const marketplaceRoot = path.join(root, marketplaceEntry.name);
     for (const pluginEntry of fs.readdirSync(marketplaceRoot, { withFileTypes: true })) {
-      if (!pluginEntry.isDirectory()) continue;
+      if (!pluginEntry.isDirectory() || isExcludedPath(pluginEntry.name)) continue;
       const pluginRoot = path.join(marketplaceRoot, pluginEntry.name);
       const versionDirectories = fs
         .readdirSync(pluginRoot, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(pluginRoot, entry.name, ".codex-plugin", "plugin.json")))
+        .filter((entry) => entry.isDirectory() && !isExcludedPath(entry.name) && !entry.name.startsWith("."))
         .map((entry) => entry.name)
         .sort();
       if (!versionDirectories.length) {
@@ -49,10 +50,24 @@ export function scanInstalledPlugins(config) {
         const versionRoot = path.join(pluginRoot, version);
         const manifestPath = path.join(versionRoot, ".codex-plugin", "plugin.json");
         records += 1;
+        if (!fs.existsSync(manifestPath)) {
+          parseFailures += 1;
+          findings.push({ level: "error", source: "codex-installed-plugin-cache",
+            code: "installed_plugin_manifest_missing", message: "A cached version lacks a manifest." });
+          continue;
+        }
         try {
           const manifest = readJson(manifestPath);
-          const slug = slugify(manifest.name || pluginEntry.name);
-          const installationId = `plugin-installation:${slug}:${slugify(version)}`;
+          if (typeof manifest?.name !== "string" || !manifest.name.trim()) throw new Error("Missing plugin identity");
+          const semver = /^\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/;
+          if (semver.test(version) && typeof manifest.version === "string" && semver.test(manifest.version) && version !== manifest.version) {
+            parseFailures += 1;
+            findings.push({ level: "error", source: "codex-installed-plugin-cache",
+              code: "installed_plugin_version_conflict", message: "Cached directory and manifest versions disagree." });
+            continue;
+          }
+          const slug = identitySlug(manifest.name);
+          const installationId = `plugin-installation:${slug}:${identitySlug(version)}`;
           const declared = extractCapabilityLabels(manifest.interface?.capabilities);
           const inferred = inferCapabilities(
             manifest.name,
@@ -82,7 +97,9 @@ export function scanInstalledPlugins(config) {
               },
               risk: { level: "medium", reasons: ["installed plugin may expose executable integration surfaces"] },
               metadata: {
+                manifestDigest: stableHash(JSON.stringify(manifest), 64),
                 version: safeText(version, 80),
+                activeVersion: "unknown",
                 marketplace: safeText(marketplaceEntry.name, 100),
                 catalogueArtifact: `plugin:${slug}`,
               },
@@ -95,11 +112,12 @@ export function scanInstalledPlugins(config) {
             try {
               const relative = path.relative(versionRoot, file).split(path.sep).join("/");
               const skill = parseSkillFile(file, {
-                sourceKey: `installed-${slug}-${slugify(version)}`,
-                pathKey: slugify(relative),
+                sourceKey: `installed-${slug}-${identitySlug(version)}`,
+                pathKey: identitySlug(relative),
                 source: "codex-installed-plugin-cache",
                 hosts: ["codex"],
                 installed: true,
+                identityPath: [marketplaceEntry.name, pluginEntry.name, version, relative],
                 relativeLocation: `installed-plugin:${slug}/${relative}`,
               });
               artifacts.push(skill);
@@ -122,7 +140,7 @@ export function scanInstalledPlugins(config) {
             const count = declarationCount(manifest[field]);
             for (let index = 0; index < count; index += 1) {
               records += 1;
-              const id = `${type}:installed:${slug}:${slugify(version)}:${index + 1}`;
+              const id = `${type}:installed:${slug}:${identitySlug(version)}:${index + 1}`;
               artifacts.push(
                 createArtifact({
                   id,
@@ -156,7 +174,7 @@ export function scanInstalledPlugins(config) {
               if (path.basename(file) === "SKILL.md") continue;
               records += 1;
               const relative = path.relative(componentRoot, file).split(path.sep).join("/");
-              const id = `${type}:installed:${slug}:${slugify(version)}:${stableHash(relative)}`;
+              const id = `${type}:installed:${slug}:${identitySlug(version)}:${stableHash(relative)}`;
               artifacts.push(
                 createArtifact({
                   id,
@@ -187,7 +205,7 @@ export function scanInstalledPlugins(config) {
           const hooksFile = path.join(versionRoot, "hooks.json");
           if (fs.existsSync(hooksFile)) {
             records += 1;
-            const id = `hook:installed:${slug}:${slugify(version)}:lifecycle`;
+            const id = `hook:installed:${slug}:${identitySlug(version)}:lifecycle`;
             artifacts.push(
               createArtifact({
                 id,

@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseCliArgs, validateCliOptions } from "./cli-options.js";
-import { applyObservedReceipts, loadReceiptBundle, renderReceiptReport } from "./receipts.js";
+import { artifactFingerprint, applyObservedReceipts, loadReceiptBundle, renderReceiptReport } from "./receipts.js";
 import { scanEnvironment, redactedInventory } from "./scanner.js";
+import { privateText } from "./utils.js";
 import { hostDiff, inspectArtifact, searchArtifacts, unlabelledPluginReport } from "./query.js";
 import { recommendCapability } from "./recommend.js";
 import { renderInventory, renderRecommendation, renderSearch, renderSummary, renderUnlabelledPlugins } from "./render.js";
@@ -35,6 +36,8 @@ export async function runCli(argv, io = defaultIo()) {
   }
   const validationError = validateCliOptions(command, options);
   if (validationError) return fail(io, validationError);
+  const displayed = [...positional, ...[options.host].flat().filter(Boolean)].join(" ");
+  if (privateText(displayed) !== displayed || positional.some(value => privateText(value) !== value)) return fail(io, "Remove private values from the query.");
   const home = options.home ? path.resolve(options.home) : undefined;
 
   if (command === "serve") {
@@ -85,6 +88,7 @@ export async function runCli(argv, io = defaultIo()) {
       if (!positional[0]) return fail(io, "inspect requires an artifact ID.");
       const result = inspectArtifact(inventory, positional[0]);
       if (!result) return fail(io, `Artifact not found: ${positional[0]}`, 2);
+      result.artifactFingerprint = artifactFingerprint(result.artifact);
       emit(io, options.json ? result : renderInspection(result), options.json);
       return 0;
     }
@@ -126,6 +130,10 @@ export async function runCli(argv, io = defaultIo()) {
       const outputPath = path.resolve(options.output);
       const payload = options.redacted ? redactedInventory(inventory) : inventory;
       try {
+        const target = fs.lstatSync(outputPath, { throwIfNoEntry: false });
+        if (options.force && target && (!target.isFile() || target.nlink !== 1)) {
+          return fail(io, "Refusing to follow linked or non-file export destination.", 3);
+        }
         fs.writeFileSync(outputPath, `${JSON.stringify(payload, null, 2)}\n`, {
           mode: 0o600,
           flag: options.force ? "w" : "wx",
@@ -133,15 +141,15 @@ export async function runCli(argv, io = defaultIo()) {
         fs.chmodSync(outputPath, 0o600);
       } catch (error) {
         if (error?.code === "EEXIST") {
-          return fail(io, `Refusing to overwrite existing export: ${outputPath}. Use --force to replace it.`, 3);
+          return fail(io, `Refusing to overwrite existing export. Use --force to replace it.`, 3);
         }
-        throw error;
+        return fail(io, "Unable to write export. Check the destination and permissions.", 3);
       }
-      io.out(`Wrote ${options.redacted ? "redacted " : ""}inventory to ${outputPath}`);
+      io.out(`Wrote ${options.redacted ? "redacted " : ""}inventory.`);
       return payload.coverage.status === "passed" ? 0 : 1;
     }
     default:
-      return fail(io, `Unknown command: ${command}`);
+      return fail(io, `Unknown command. Run capability --help.`);
   }
 }
 
@@ -176,6 +184,7 @@ function parsePort(value) {
 
 function renderCoverage(inventory) {
   const lines = [`Coverage: ${inventory.coverage.status.toUpperCase()}`];
+  if (!inventory.summary.artifacts) lines.push("No metadata found. Check the allowlisted roots below or use --home with a profile containing supported metadata.");
   for (const source of inventory.sources) {
     lines.push(`${source.id}: ${source.status}; records=${source.records}; represented=${source.represented}; deduplicated=${source.deduplicated}; parse_failures=${source.parseFailures}`);
   }
@@ -187,6 +196,10 @@ function renderInspection(result) {
   const { artifact, incoming, outgoing } = result;
   return [
     `${artifact.name} (${artifact.id})`,
+    `Fingerprint: ${result.artifactFingerprint}`,
+    `Description: ${artifact.description || "Not supplied"}`,
+    `Evidence: ${artifact.classificationEvidence}`,
+    `Dependencies: ${artifact.metadata.provider || "unknown"}`,
     `Type: ${artifact.type}`,
     `Source: ${artifact.source}`,
     `Capabilities: ${artifact.capabilities.join(", ") || "unknown"}`,
@@ -198,6 +211,7 @@ function renderInspection(result) {
 
 function renderDoctor(report) {
   const lines = [`Doctor: ${report.coverage.status.toUpperCase()}`, "Sources"];
+  if (!report.coverage.artifactCount) lines.push("No metadata found. Source accounting is not evidence of readiness.");
   report.sources.forEach((source) => lines.push(`  ${source.id}: ${source.status}`));
   if (report.findings.length) {
     lines.push("Findings");

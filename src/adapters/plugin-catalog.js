@@ -4,10 +4,11 @@ import { createArtifact, componentRisk } from "../model.js";
 import { inferCapabilities } from "../classify.js";
 import { parseSkillFile } from "./skills.js";
 import {
+  assertMetadataPath,
   extractCapabilityLabels,
   readJson,
   safeText,
-  slugify,
+  identitySlug,
   stableHash,
   walkFiles,
 } from "../utils.js";
@@ -22,25 +23,22 @@ const COMPONENT_DIRECTORIES = {
   schemas: "schema",
 };
 
-export function scanPluginCatalog(config) {
+export function scanPluginCatalog(config, installedManifests = new Set()) {
   const root = path.join(config.codexRoot, ".tmp", "plugins");
   const pluginsRoot = path.join(root, "plugins");
-  if (!fs.existsSync(pluginsRoot)) {
-    return empty("codex-plugin-catalog");
-  }
+  const materialized = fs.existsSync(pluginsRoot);
+  if (materialized) assertMetadataPath(pluginsRoot);
 
   const artifacts = [];
   const edges = [];
   const findings = [];
-  const installedNames = installedPluginNames(config.codexRoot);
-  const manifests = fs
-    .readdirSync(pluginsRoot, { withFileTypes: true })
+  const manifests = (materialized ? fs.readdirSync(pluginsRoot, { withFileTypes: true }) : [])
     .filter((entry) => entry.isDirectory())
     .map((entry) => path.join(pluginsRoot, entry.name, ".codex-plugin", "plugin.json"))
     .filter((file) => fs.existsSync(file))
     .sort();
   const marketplaceRecords = marketplacePlugins(root, findings);
-  const manifestNames = new Set(manifests.map((file) => path.basename(path.dirname(path.dirname(file)))));
+  const manifestNames = new Set();
   let parseFailures = 0;
   let skillRecords = 0;
   let skillRepresented = 0;
@@ -50,9 +48,12 @@ export function scanPluginCatalog(config) {
   for (const manifestPath of manifests) {
     try {
       const manifest = readJson(manifestPath);
+      if (typeof manifest?.name !== "string" || !manifest.name.trim()) throw new Error("Missing plugin identity");
       const pluginDirectory = path.dirname(path.dirname(manifestPath));
-      const slug = slugify(manifest.name || path.basename(pluginDirectory));
+      const slug = identitySlug(manifest.name || path.basename(pluginDirectory));
+      manifestNames.add(slug);
       const pluginId = `plugin:${slug}`;
+      const manifestDigest = stableHash(JSON.stringify(manifest), 64);
       const declared = extractCapabilityLabels(manifest.interface?.capabilities);
       const inferred = inferCapabilities(
         manifest.name,
@@ -78,7 +79,7 @@ export function scanPluginCatalog(config) {
           lifecycle: {
             discovered: "yes",
             present: "yes",
-            installed: installedNames.has(manifest.name) ? "yes" : "no",
+            installed: installedManifests.has(manifestDigest) ? "yes" : "unknown",
             enabled: "unknown",
             authenticated: "unknown",
             runnable: "unknown",
@@ -88,6 +89,7 @@ export function scanPluginCatalog(config) {
             ? { level: "medium", reasons: ["plugin contains executable integration surfaces"] }
             : { level: "low", reasons: [] },
           metadata: {
+            manifestDigest,
             version: safeText(manifest.version, 40) || null,
             category: safeText(manifest.interface?.category, 80) || null,
             manifestCapabilityStatus: hasLabels ? "labelled" : "unlabelled",
@@ -117,7 +119,7 @@ export function scanPluginCatalog(config) {
               lifecycle: {
                 discovered: "yes",
                 present: "yes",
-                installed: installedNames.has(manifest.name) ? "yes" : "no",
+                installed: "unknown",
                 enabled: "unknown",
                 authenticated: "unknown",
                 runnable: "unknown",
@@ -138,10 +140,11 @@ export function scanPluginCatalog(config) {
           const relative = path.relative(pluginDirectory, skillFile).split(path.sep).join("/");
           const skill = parseSkillFile(skillFile, {
             sourceKey: `plugin-${slug}`,
-            pathKey: slugify(relative),
+            pathKey: identitySlug(relative),
             source: "codex-plugin-catalog",
             hosts: ["codex"],
-            installed: installedNames.has(manifest.name),
+            installed: false,
+            identityPath: [manifest.name, relative],
             relativeLocation: `plugin:${slug}/${relative}`,
           });
           artifacts.push(skill);
@@ -176,7 +179,7 @@ export function scanPluginCatalog(config) {
               lifecycle: {
                 discovered: "yes",
                 present: "yes",
-                installed: installedNames.has(manifest.name) ? "yes" : "no",
+                installed: "unknown",
                 enabled: "unknown",
                 authenticated: "unknown",
                 runnable: "unknown",
@@ -204,8 +207,8 @@ export function scanPluginCatalog(config) {
   // in the local catalogue. Keep those records visible without pretending that
   // their implementation metadata is present.
   for (const record of marketplaceRecords || []) {
-    if (manifestNames.has(record.name)) continue;
-    const slug = slugify(record.name);
+    const slug = record.identity;
+    if (manifestNames.has(slug)) continue;
     artifacts.push(createArtifact({
       id: `plugin:${slug}`,
       type: "plugin",
@@ -218,7 +221,7 @@ export function scanPluginCatalog(config) {
       lifecycle: {
         discovered: "yes",
         present: "no",
-        installed: installedNames.has(record.name) ? "yes" : "no",
+        installed: "unknown",
         enabled: "unknown",
         authenticated: "unknown",
         runnable: "unknown",
@@ -240,7 +243,7 @@ export function scanPluginCatalog(config) {
     sources: [
       {
         id: "codex-plugin-manifests",
-        status: "available",
+        status: materialized ? "available" : "absent",
         records: manifests.length,
         represented: manifests.length - parseFailures,
         deduplicated: 0,
@@ -249,7 +252,7 @@ export function scanPluginCatalog(config) {
       },
       {
         id: "codex-plugin-marketplace-index",
-        status: marketplaceRecords === null ? "absent" : "available",
+        status: marketplaceRecords === null ? (findings.some(item => item.code === "marketplace_parse_failed") ? "failed" : "absent") : "available",
         records: marketplaceRecords?.length || 0,
         represented: marketplaceRecords?.length || 0,
         deduplicated: 0,
@@ -257,7 +260,7 @@ export function scanPluginCatalog(config) {
       },
       {
         id: "codex-plugin-bundled-skills",
-        status: "available",
+        status: materialized ? "available" : "absent",
         records: skillRecords,
         represented: skillRepresented,
         deduplicated: 0,
@@ -265,7 +268,7 @@ export function scanPluginCatalog(config) {
       },
       {
         id: "codex-plugin-declared-integrations",
-        status: "available",
+        status: materialized ? "available" : "absent",
         records: integrationRecords,
         represented: integrationRecords,
         deduplicated: 0,
@@ -310,26 +313,14 @@ function componentDisplayName(relative, type, providerName) {
   return selected.replace(/[-_]+/g, " ");
 }
 
-function installedPluginNames(codexRoot) {
-  const cacheRoot = path.join(codexRoot, "plugins", "cache");
-  const result = new Set();
-  if (!fs.existsSync(cacheRoot)) return result;
-  for (const marketplace of fs.readdirSync(cacheRoot, { withFileTypes: true })) {
-    if (!marketplace.isDirectory()) continue;
-    for (const plugin of fs.readdirSync(path.join(cacheRoot, marketplace.name), { withFileTypes: true })) {
-      if (plugin.isDirectory()) result.add(plugin.name);
-    }
-  }
-  return result;
-}
-
 function marketplacePlugins(root, findings) {
   const file = path.join(root, ".agents", "plugins", "marketplace.json");
   if (!fs.existsSync(file)) return null;
   try {
     const data = readJson(file);
-    if (!Array.isArray(data.plugins)) return null;
+    if (!Array.isArray(data.plugins)) throw new Error("Invalid marketplace index");
     return data.plugins.map((record, index) => ({
+      identity: identitySlug((typeof record === "string" ? record : record?.name) || `unlabelled-marketplace-entry-${index + 1}`),
       name: safeText(typeof record === "string" ? record : record?.name, 120) || `unlabelled-marketplace-entry-${index + 1}`,
       category: safeText(typeof record === "object" ? record?.category : null, 80) || null,
     }));
@@ -342,13 +333,4 @@ function marketplacePlugins(root, findings) {
     });
     return null;
   }
-}
-
-function empty(id) {
-  return {
-    artifacts: [],
-    edges: [],
-    findings: [],
-    sources: [{ id, status: "absent", records: 0, represented: 0, deduplicated: 0, parseFailures: 0 }],
-  };
 }

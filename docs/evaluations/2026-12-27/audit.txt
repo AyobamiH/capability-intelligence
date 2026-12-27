@@ -1,0 +1,47 @@
+
+> capability-intelligence@0.2.1 audit:browser
+> node test/browser-audit.mjs
+
+{
+  "status": "passed",
+  "results": [
+    {
+      "viewport": {
+        "width": 320,
+        "height": 800
+      },
+      "title": "Capability Intelligence",
+      "viewportWidth": 320,
+      "documentWidth": 320,
+      "bodyWidth": 320,
+      "coverageRight": 300,
+      "coverageWidth": 277,
+      "coverageScrollWidth": 277,
+      "coverageHeight": 54,
+      "coverageScrollHeight": 54,
+      "coverageChildrenFit": true,
+      "tableRight": 307,
+      "rowCount": 24,
+      "coverageText": "Source accounting passed0 unlabelled manifests retained"
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "title": "Capability Intelligence",
+      "viewportWidth": 1425,
+      "documentWidth": 1425,
+      "bodyWidth": 1425,
+      "coverageRight": 1405,
+      "coverageWidth": 425,
+      "coverageScrollWidth": 425,
+      "coverageHeight": 33,
+      "coverageScrollHeight": 33,
+      "coverageChildrenFit": true,
+      "tableRight": 1002,
+      "rowCount": 24,
+      "coverageText": "Source accounting passed0 unlabelled manifests retained"
+    }
+  ]
+}

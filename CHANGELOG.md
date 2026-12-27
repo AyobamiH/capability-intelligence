@@ -2,7 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
-## Unreleased
+## Unreleased — 0.2.1 candidate
+
+- Explain source gaps, descriptions, authority, dependencies and readiness alongside advisory matches. Show unknown skill risk when no effects are established, preserve distinct opaque IDs and reduce misleading name matches and separate prohibited actions from requested outcomes.
+- Read CRLF/BOM skill metadata, distinguish cache versions from matching manifests and report conflicting tool hints. Reject unsafe links and withhold private values across output surfaces.
+- Bind local observations to stronger content fingerprints, reject ambiguous duplicate observations and keep structural-only matches stale. Re-observe before using old evidence.
+- Add loopback advice, redacted download, keyboard inspection and empty-profile guidance. No execution, installation or remote service added.
 
 ## 0.2.0 - 2026-10-09
 

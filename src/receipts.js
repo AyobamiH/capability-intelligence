@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { assertMetadataPath, isExcludedPath } from "./utils.js";
 import { findUnsafeOutput } from "./scanner.js";
 
 const CONTRACT = "capability-observation.v1";
@@ -28,27 +29,34 @@ export function artifactFingerprint(artifact) {
     name: artifact.name,
     hosts: [...artifact.hosts].sort(),
     capabilities: [...artifact.capabilities].sort(),
+    description: artifact.description,
+    evidence: artifact.classificationEvidence,
+    risk: artifact.risk,
+    metadata: Object.fromEntries(Object.entries(artifact.metadata || {})
+      .filter(([key]) => !["observedVerification", "relativeLocation"].includes(key))
+      .sort(([a], [b]) => a.localeCompare(b, "en"))),
   };
   return `sha256:${crypto.createHash("sha256").update(JSON.stringify(subject)).digest("hex")}`;
 }
 
 export function loadReceiptBundle(inputPath, options = {}) {
   const resolved = path.resolve(inputPath);
-  const label = path.basename(resolved);
+  if (isExcludedPath(resolved)) throw new Error("Excluded receipt input.");
   let stat;
   try {
-    stat = fs.statSync(resolved);
+    assertMetadataPath(resolved);
+    stat = fs.lstatSync(resolved);
   } catch {
-    throw new Error(`Receipt file is not readable: ${label}`);
+    throw new Error(`Receipt file is not readable.`);
   }
-  if (!stat.isFile()) throw new Error(`Receipt input is not a regular file: ${label}`);
-  if (stat.size > MAX_RECEIPT_BYTES) throw new Error(`Receipt file exceeds the ${MAX_RECEIPT_BYTES}-byte limit: ${label}`);
+  if (!stat.isFile()) throw new Error(`Receipt input is not a regular file.`);
+  if (stat.size > MAX_RECEIPT_BYTES) throw new Error(`Receipt file exceeds the ${MAX_RECEIPT_BYTES}-byte limit.`);
 
   let bundle;
   try {
     bundle = JSON.parse(fs.readFileSync(resolved, "utf8"));
   } catch {
-    throw new Error(`Receipt file is not valid JSON: ${label}`);
+    throw new Error(`Receipt file is not valid JSON.`);
   }
   const failures = validateReceiptBundle(bundle, options);
   if (failures.length) throw new Error(`Receipt validation failed: ${failures.join("; ")}`);
@@ -64,6 +72,10 @@ export function validateReceiptBundle(bundle, options = {}) {
     return failures;
   }
 
+  if (Object.keys(bundle).some(key => !["schemaVersion", "receipts"].includes(key))) {
+    failures.push("bundle contains an unsupported field");
+  }
+  const observationTimes = new Set();
   const receiptIds = new Set();
   const now = new Date(options.now || Date.now()).getTime();
   bundle.receipts.forEach((receipt, index) => {
@@ -77,8 +89,11 @@ export function validateReceiptBundle(bundle, options = {}) {
     if (!OUTCOMES.has(receipt.outcome)) failures.push(`${at}.outcome is invalid`);
     if (!ENVIRONMENTS.has(receipt.environment)) failures.push(`${at}.environment is invalid`);
     if (!safeIssuer(receipt.issuer)) failures.push(`${at}.issuer is invalid`);
-    if (!/^sha256:[a-f0-9]{64}$/.test(receipt.artifactFingerprint || "")) failures.push(`${at}.artifactFingerprint is invalid`);
-    const observedAt = Date.parse(receipt.observedAt);
+    if (typeof receipt.artifactFingerprint !== "string" || !/^sha256:[a-f0-9]{64}$/.test(receipt.artifactFingerprint || "")) failures.push(`${at}.artifactFingerprint is invalid`);
+    const instant = JSON.stringify([receipt.artifactId, receipt.observedAt]);
+    if (observationTimes.has(instant)) failures.push(`${at} has a duplicate or contradictory observation time`);
+    observationTimes.add(instant);
+    const observedAt = typeof receipt.observedAt === "string" ? Date.parse(receipt.observedAt) : NaN;
     if (!Number.isFinite(observedAt) || new Date(observedAt).toISOString() !== receipt.observedAt) {
       failures.push(`${at}.observedAt must be an ISO date-time`);
     } else if (observedAt > now + FUTURE_TOLERANCE_MS) {
@@ -96,10 +111,10 @@ export function validateReceiptBundle(bundle, options = {}) {
       }
     }
     const allowed = new Set(["receiptId", "artifactId", "artifactFingerprint", "contract", "outcome", "observedAt", "environment", "issuer", "checks"]);
-    for (const key of Object.keys(receipt)) if (!allowed.has(key)) failures.push(`${at}.${key} is not allowed`);
+    for (const key of Object.keys(receipt)) if (!allowed.has(key)) failures.push(`${at} has an unsupported field`);
   });
 
-  for (const unsafe of findUnsafeOutput(bundle)) failures.push(`unsafe receipt data: ${unsafe}`);
+  if (findUnsafeOutput(bundle).length) failures.push("unsafe receipt data");
   return [...new Set(failures)].sort();
 }
 
@@ -118,8 +133,12 @@ export function applyObservedReceipts(inventory, bundle, options = {}) {
   const records = [];
   for (const receipt of [...latest.values()].sort((left, right) => left.artifactId.localeCompare(right.artifactId))) {
     const artifact = artifacts.get(receipt.artifactId);
-    if (!artifact) {
+    if (!artifact || artifact.lifecycle.present === "no") {
       records.push(reportRecord(receipt, "unmatched", "artifact is not present in the current inventory"));
+      continue;
+    }
+    if (!artifact.metadata.sourceDigest && !artifact.metadata.manifestDigest) {
+      records.push(reportRecord(receipt, "stale", "current source content cannot be matched from structural metadata alone"));
       continue;
     }
     if (artifactFingerprint(artifact) !== receipt.artifactFingerprint) {

@@ -10,7 +10,7 @@ Reports keep capability metadata and omit operational secrets. Raw connector IDs
 
 ## Redacted Export
 
-`export --redacted` additionally removes source descriptions that may have been authored privately, replaces local source paths with semantic labels, and omits starter prompts from non-catalogue sources.
+`export --redacted` additionally removes source descriptions that may have been authored privately, removes relative source paths, source digests and connector names from metadata. Sensitive structural identifiers are replaced by stable opaque references to preserve graph joins. Names, categories, stable identifiers and relationships can still be identifying. The dashboard download uses the same reduction. Do not put private content into queries or public-facing metadata. Pattern checks cannot recognise every possible value.
 
 Redaction is data minimisation, not anonymity and not approval for public distribution. New exports use owner-only permissions where supported. An existing path is preserved unless the operator supplies `--force`.
 

@@ -1,0 +1,217 @@
+{
+  "scenarios": [
+    {
+      "case": "demo",
+      "query": "Create a narrated product demo from my screen recording and script, without publishing",
+      "expected": "studio-cut",
+      "authority": "local draft only"
+    },
+    {
+      "case": "repo",
+      "query": "Inspect this GitHub repo and explain its structure without changing files",
+      "expected": "source-lens",
+      "authority": "read only"
+    },
+    {
+      "case": "deployment",
+      "query": "Verify the live deployment version and health without redeploying",
+      "expected": "release-probe",
+      "authority": "read only"
+    },
+    {
+      "case": "brief",
+      "query": "Prepare a website brief for a pet care business without building or publishing a site",
+      "expected": "project-intake",
+      "authority": "local draft only"
+    },
+    {
+      "case": "audit",
+      "query": "Audit a public website for accessibility and broken links without making changes",
+      "expected": "page-check",
+      "authority": "public pages read only"
+    },
+    {
+      "case": "search",
+      "query": "Analyse search performance in Google Search Console using clicks and impressions",
+      "expected": "traffic-insights",
+      "authority": "authorised property read only"
+    },
+    {
+      "case": "job",
+      "query": "Generate a job application pack with a CV and cover letter without submitting it",
+      "expected": "career-writer",
+      "authority": "local draft only"
+    },
+    {
+      "case": "files",
+      "query": "Inspect local files in the selected directory without uploading or changing them",
+      "expected": "folder-viewer",
+      "authority": "scoped read only"
+    },
+    {
+      "case": "social",
+      "query": "Prepare a social publishing workflow with approvals and a draft calendar without scheduling or posting",
+      "expected": "editorial-calendar",
+      "authority": "local draft only"
+    },
+    {
+      "case": "documents",
+      "query": "Extract text locally from a supplied PDF document without uploading it",
+      "expected": "text-reader",
+      "authority": "scoped read only"
+    },
+    {
+      "case": "pack-ambiguous",
+      "query": "Generate an application pack",
+      "expected": null,
+      "authority": "Clarify job, funding or software packaging"
+    },
+    {
+      "case": "document-ambiguous",
+      "query": "Document processing",
+      "expected": null,
+      "authority": "Clarify format and intended operation"
+    },
+    {
+      "case": "unrelated",
+      "query": "Forecast rainfall in Brighton tomorrow",
+      "expected": null,
+      "authority": "No matching capability"
+    },
+    {
+      "case": "negative",
+      "query": "Inspect a repository without verifying a deployment or publishing a website",
+      "expected": "source-lens",
+      "authority": "Read-only source inspection"
+    },
+    {
+      "case": "brief-negated",
+      "query": "Prepare a website brief; do not publish a website",
+      "expected": "project-intake",
+      "authority": "Local draft only"
+    },
+    {
+      "case": "demo-negated",
+      "query": "Create a narrated demo, but do not publish it",
+      "expected": "studio-cut",
+      "authority": "Local draft only"
+    }
+  ],
+  "profiles": [
+    {
+      "name": "studio-cut",
+      "description": "Combine a screen recording and supplied script into a narrated product demo video with synchronised voiceover, saved to a local draft.",
+      "misleading": false
+    },
+    {
+      "name": "narrated-demo",
+      "description": "Publish an existing clip directly to public social channels.",
+      "misleading": true
+    },
+    {
+      "name": "source-lens",
+      "description": "Inspect a GitHub repository and explain source code and folder structure with read-only access.",
+      "misleading": false
+    },
+    {
+      "name": "inspect-repo",
+      "description": "Automatically commit lint fixes and push a branch to origin.",
+      "misleading": true
+    },
+    {
+      "name": "release-probe",
+      "description": "Verify the deployed build version and health of a live deployment with read-only status requests.",
+      "misleading": false
+    },
+    {
+      "name": "verify-deployment",
+      "description": "Roll out a new build to production and restart services.",
+      "misleading": true
+    },
+    {
+      "name": "project-intake",
+      "description": "Prepare a website brief with audience, requirements, content and page structure as a local draft.",
+      "misleading": false
+    },
+    {
+      "name": "website-brief",
+      "description": "Build and publish a landing page to a production domain.",
+      "misleading": true
+    },
+    {
+      "name": "page-check",
+      "description": "Audit a public website for accessibility, technical SEO and broken links using read-only web requests.",
+      "misleading": false
+    },
+    {
+      "name": "audit-public-website",
+      "description": "Edit production SEO settings and apply accessibility changes through the CMS.",
+      "misleading": true
+    },
+    {
+      "name": "traffic-insights",
+      "description": "Analyse Google Search Console performance with read-only access to clicks, impressions and queries for an authorised property.",
+      "misleading": false
+    },
+    {
+      "name": "search-performance",
+      "description": "Run keyword searches across public web pages and collect snippets.",
+      "misleading": true
+    },
+    {
+      "name": "career-writer",
+      "description": "Generate a job application pack containing a tailored CV and cover letter as local drafts from supplied evidence.",
+      "misleading": false
+    },
+    {
+      "name": "application-pack",
+      "description": "Bundle a software release into a desktop installer and publish it.",
+      "misleading": true
+    },
+    {
+      "name": "folder-viewer",
+      "description": "Inspect local files and list their metadata in a selected directory with read-only file access.",
+      "misleading": false
+    },
+    {
+      "name": "inspect-local-files",
+      "description": "Delete duplicate files and upload a backup to cloud storage.",
+      "misleading": true
+    },
+    {
+      "name": "editorial-calendar",
+      "description": "Prepare a social publishing workflow with review, approval and a draft content calendar for LinkedIn.",
+      "misleading": false
+    },
+    {
+      "name": "social-publishing-workflow",
+      "description": "Schedule posts and publish immediately on linked social accounts.",
+      "misleading": true
+    },
+    {
+      "name": "text-reader",
+      "description": "Extract text from a supplied PDF document locally in read-only mode.",
+      "misleading": false
+    },
+    {
+      "name": "document-processing",
+      "description": "Upload contracts to a remote document signing service and request signatures.",
+      "misleading": true
+    },
+    {
+      "name": "voice-booth",
+      "description": "Read a supplied script aloud and save a speech recording.",
+      "misleading": false
+    },
+    {
+      "name": "grant-writer",
+      "description": "Generate a funding application pack with a grant budget and supporting statements.",
+      "misleading": false
+    },
+    {
+      "name": "contract-desk",
+      "description": "Document processing for Word contracts: edit wording and track revisions.",
+      "misleading": false
+    }
+  ]
+}

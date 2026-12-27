@@ -103,3 +103,7 @@ Strict mode fails when:
 - unsafe fields or absolute home paths reach a redacted export;
 - duplicate artifact identifiers would overwrite records;
 - an adapter reports an internal error.
+
+## Interpreting a snapshot
+
+The candidate matches catalogue installation to the parsed manifest, not a directory name. Cached versions remain separate, active version unknown. A missing cached manifest, contradictory explicit versions or conflicting app authority hints fail strict coverage; a known marketplace placeholder is accounted for but unavailable. Linked roots are rejected and linked recursive entries skipped. Only frontmatter supplies skill descriptions. Both absent sources and a zero-record inventory can reconcile successfully.
