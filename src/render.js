@@ -3,6 +3,7 @@ export function renderSummary(inventory) {
     "Capability Intelligence",
     `Coverage: ${inventory.coverage.status.toUpperCase()}`,
     `Artifacts: ${inventory.summary.artifacts}`,
+    ...(!inventory.summary.artifacts ? ["No metadata found. Run capability coverage to check supported sources."] : []),
     `Sources: ${inventory.summary.sourcesAvailable} available, ${inventory.summary.sourcesAbsent} absent`,
     `Unlabelled plugin manifests retained: ${inventory.coverage.unlabelledManifests}`,
     "",
@@ -31,19 +32,21 @@ export function renderInventory(inventory) {
 
 export function renderSearch(results, query) {
   if (!results.length) return `No capability matches found for: ${query}`;
-  const lines = [`Capability matches for: ${query}`];
+  const lines = [`Capability matches for: ${query}`, "Search matches only. Use capability recommend for authority and blockers."];
   for (const { artifact, score, matched } of results) {
     lines.push(
-      `${artifact.id}\n  ${artifact.name} | score=${score} | ${readinessLabel(artifact.lifecycle)} | risk=${artifact.risk.level}\n  matched: ${matched.join(", ")}`,
+      `${artifact.id}\n  ${artifact.name} | score=${score} | ${readinessLabel(artifact.lifecycle)} | risk=${artifact.risk.level}\n  matched: ${matched.join(", ")}\n  Description: ${artifact.description || "Not supplied"}`,
     );
   }
   return lines.join("\n");
 }
 
 export function renderRecommendation(report) {
+  const scope = "Source accounting: " + report.coverage.status + "; " + report.coverage.artifacts + " records, " + report.coverage.available + " available sources, " + report.coverage.absent + " absent. " + report.coverage.limitation;
   if (!report.recommendation) {
     return [
       `Recommendation: ${report.status.replaceAll("_", " ").toUpperCase()}`,
+      scope,
       `Outcome: ${report.outcome || "not provided"}`,
       `Required authority: ${report.requiredAuthority.class}`,
       `Next safe step: ${report.nextSafeStep}`,
@@ -54,8 +57,11 @@ export function renderRecommendation(report) {
   const lines = [
     `Recommendation for: ${report.outcome}`,
     `${candidate.artifact.name} (${candidate.artifact.id})`,
+    scope,
+    `  Description: ${candidate.artifact.description || "Not supplied"}`,
+    `  Dependencies: ${candidate.artifact.dependencies?.join(", ") || "unknown"}`,
     `  Type: ${candidate.artifact.type}`,
-    `  Confidence: ${report.confidence}`,
+    `  Match confidence: ${report.confidence}`,
     `  Required authority: ${report.requiredAuthority.class}`,
     `  Authority: ${candidate.authority}`,
     `  Authority alignment: ${candidate.authorityAlignment}`,

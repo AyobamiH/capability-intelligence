@@ -62,17 +62,20 @@ export function matchOutcome(artifact, query) {
   const fields = [artifact.name, artifact.description, ...(artifact.capabilities || [])]
     .join(" ")
     .toLowerCase();
-  const matched = tokens.filter((token) => fields.includes(token));
-  const normalisedName = slugify(artifact.name).replaceAll("-", " ");
+  const fieldTerms = normalisedTokens(fields);
+  const matched = tokens.filter(token => fieldTerms.some(actual => tokenMatches(actual, token)));
+  const nameTerms = normalisedTokens(artifact.name);
   const originalTokens = slugify(query).split("-").filter((token) => token.length > 2);
-  const nameMatches = originalTokens.filter((token) => normalisedName.includes(token));
+  const nameMatches = originalTokens.filter(token => nameTerms.some(actual => tokenMatches(actual, token)));
 
   // Readiness can rank relevant capabilities, but it cannot create relevance.
   // Keeping this gate before lifecycle scoring preserves a truthful no-match
   // result for empty, malformed, and genuinely unrelated outcome queries.
   if (!matched.length && !nameMatches.length) return { score: 0, matched: [] };
 
-  let score = matched.length + nameMatches.length * 2;
+  const descriptionTerms = normalisedTokens(artifact.description);
+  const corroborated = originalTokens.filter(token => descriptionTerms.some(actual => tokenMatches(actual, token)));
+  let score = matched.length + nameMatches.length * 2 + corroborated.length * 2;
   if (artifact.lifecycle.runnable === "yes") score += 3;
   else if (artifact.lifecycle.installed === "yes") score += 2;
   else if (artifact.lifecycle.present === "yes") score += 1;

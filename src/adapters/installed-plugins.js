@@ -1,9 +1,10 @@
+import { possibleEffect } from "../effects.js";
 import fs from "node:fs";
 import path from "node:path";
 import { createArtifact, componentRisk } from "../model.js";
 import { inferCapabilities } from "../classify.js";
 import { parseSkillFile } from "./skills.js";
-import { extractCapabilityLabels, readJson, safeText, slugify, stableHash, walkFiles } from "../utils.js";
+import { assertMetadataPath, isExcludedPath, extractCapabilityLabels, readJson, safeText, identitySlug, stableHash, walkFiles } from "../utils.js";
 
 const COMPONENT_DIRECTORIES = {
   agents: "agent",
@@ -14,24 +15,75 @@ const COMPONENT_DIRECTORIES = {
   schemas: "schema",
 };
 
+// Only fixed metadata addresses inside the existing version directory.
+// Never resolve a declared app, MCP, script or skill path from a manifest.
+const MANIFEST_LAYOUTS = [
+  ["codex", ".codex-plugin", "plugin.json"],
+  ["claude", ".claude-plugin", "plugin.json"],
+  ["root", "plugin.json"],
+];
+const SEMVER = /^\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/;
+
+function versionManifest(root, name, version) {
+  const candidates = [];
+  for (const [layout, ...parts] of MANIFEST_LAYOUTS) {
+    const file = path.join(root, ...parts);
+    if (parts.length > 1) assertMetadataPath(path.dirname(file));
+    const stat = fs.lstatSync(file, { throwIfNoEntry: false });
+    if (!stat) continue;
+    if (!stat.isFile() || stat.nlink !== 1) throw new Error("Unsafe plugin manifest");
+    candidates.push({ layout, file });
+  }
+  if (!candidates.length) return { issue: "manifest_missing", message: "A cached version lacks a manifest." };
+  if (candidates.length !== 1) {
+    return { issue: "manifest_ambiguous", message: "Multiple manifest layouts found in one cached version." };
+  }
+  const [{ layout, file }] = candidates;
+  const manifest = readJson(file);
+  if (typeof manifest?.name !== "string" || !manifest.name.trim()) throw new Error("Missing plugin identity");
+  if (manifest.name !== name) {
+    return { issue: "identity_conflict", message: "Cached directory and plugin identity disagree." };
+  }
+  // Native caches also use opaque revision keys, which are not versions.
+  // For alternate layouts require exact corroboration at both levels.
+  const declared = manifest.version;
+  if ((declared !== undefined && (typeof declared !== "string" || !declared.trim())) ||
+      (layout !== "codex" && declared !== version) ||
+      (SEMVER.test(version) && declared !== undefined && declared !== version)) {
+    return { issue: "version_conflict", message: "Cannot reconcile cached directory and manifest version." };
+  }
+  return { manifest, layout };
+}
+
 export function scanInstalledPlugins(config) {
   const root = path.join(config.codexRoot, "plugins", "cache");
   if (!fs.existsSync(root)) return empty();
+  assertMetadataPath(root);
   const artifacts = [];
   const edges = [];
   const findings = [];
   let records = 0;
   let parseFailures = 0;
 
-  for (const marketplaceEntry of fs.readdirSync(root, { withFileTypes: true })) {
-    if (!marketplaceEntry.isDirectory()) continue;
-    const marketplaceRoot = path.join(root, marketplaceEntry.name);
-    for (const pluginEntry of fs.readdirSync(marketplaceRoot, { withFileTypes: true })) {
-      if (!pluginEntry.isDirectory()) continue;
-      const pluginRoot = path.join(marketplaceRoot, pluginEntry.name);
+  // Preserve legacy IDs unless two paths would identify the same provider.
+  const marketplaces = new Map();
+  const names = new Map();
+  for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
+    if (!entry.isDirectory() || isExcludedPath(entry.name)) continue;
+    const plugins = fs.readdirSync(path.join(root, entry.name), { withFileTypes: true })
+      .filter(plugin => plugin.isDirectory() && !isExcludedPath(plugin.name));
+    marketplaces.set(entry.name, plugins);
+    for (const plugin of plugins) {
+      const key = identitySlug(plugin.name);
+      names.set(key, (names.get(key) || 0) + 1);
+    }
+  }
+  for (const [marketplace, plugins] of marketplaces) {
+    for (const pluginEntry of plugins) {
+      const pluginRoot = path.join(root, marketplace, pluginEntry.name);
       const versionDirectories = fs
         .readdirSync(pluginRoot, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(pluginRoot, entry.name, ".codex-plugin", "plugin.json")))
+        .filter((entry) => entry.isDirectory() && !isExcludedPath(entry.name) && !entry.name.startsWith("."))
         .map((entry) => entry.name)
         .sort();
       if (!versionDirectories.length) {
@@ -47,12 +99,24 @@ export function scanInstalledPlugins(config) {
       }
       for (const version of versionDirectories) {
         const versionRoot = path.join(pluginRoot, version);
-        const manifestPath = path.join(versionRoot, ".codex-plugin", "plugin.json");
         records += 1;
         try {
-          const manifest = readJson(manifestPath);
-          const slug = slugify(manifest.name || pluginEntry.name);
-          const installationId = `plugin-installation:${slug}:${slugify(version)}`;
+          const record = versionManifest(versionRoot, pluginEntry.name, version);
+          if (record.issue) {
+            parseFailures += 1;
+            findings.push({ level: "error", source: "codex-installed-plugin-cache",
+              code: "installed_plugin_" + record.issue, message: record.message });
+            continue;
+          }
+          const { manifest, layout } = record;
+          const slug = identitySlug(manifest.name);
+          const revision = identitySlug(version);
+          const disambiguate = names.get(slug) > 1 ||
+            versionDirectories.some(other => other !== version && identitySlug(other) === revision);
+          const versionKey = disambiguate
+            ? revision + "." + stableHash(JSON.stringify([marketplace, pluginEntry.name, version]))
+            : revision;
+          const installationId = `plugin-installation:${slug}:${versionKey}`;
           const declared = extractCapabilityLabels(manifest.interface?.capabilities);
           const inferred = inferCapabilities(
             manifest.name,
@@ -82,8 +146,12 @@ export function scanInstalledPlugins(config) {
               },
               risk: { level: "medium", reasons: ["installed plugin may expose executable integration surfaces"] },
               metadata: {
-                version: safeText(version, 80),
-                marketplace: safeText(marketplaceEntry.name, 100),
+                ...([manifest.description, manifest.interface?.shortDescription].some(possibleEffect) ? { effectCaution: true } : {}),
+                manifestDigest: stableHash(JSON.stringify(manifest), 64),
+                manifestLayout: layout,
+                version: safeText(manifest.version, 80) || "unknown",
+                activeVersion: "unknown",
+                marketplace: safeText(marketplace, 100),
                 catalogueArtifact: `plugin:${slug}`,
               },
             }),
@@ -95,11 +163,13 @@ export function scanInstalledPlugins(config) {
             try {
               const relative = path.relative(versionRoot, file).split(path.sep).join("/");
               const skill = parseSkillFile(file, {
-                sourceKey: `installed-${slug}-${slugify(version)}`,
-                pathKey: slugify(relative),
+                sourceKey: `installed-${slug}-${versionKey}`,
+                pathKey: identitySlug(relative),
                 source: "codex-installed-plugin-cache",
                 hosts: ["codex"],
                 installed: true,
+                provider: installationId,
+                identityPath: [marketplace, pluginEntry.name, version, relative],
                 relativeLocation: `installed-plugin:${slug}/${relative}`,
               });
               artifacts.push(skill);
@@ -122,13 +192,13 @@ export function scanInstalledPlugins(config) {
             const count = declarationCount(manifest[field]);
             for (let index = 0; index < count; index += 1) {
               records += 1;
-              const id = `${type}:installed:${slug}:${slugify(version)}:${index + 1}`;
+              const id = `${type}:installed:${slug}:${versionKey}:${index + 1}`;
               artifacts.push(
                 createArtifact({
                   id,
                   type,
                   name: `${manifest.interface?.displayName || manifest.name} ${label}`,
-                  description: `Installed ${label} supplied by this plugin version.`,
+                  description: `${label} declared by this plugin version.`,
                   source: "codex-installed-plugin-cache",
                   hosts: ["codex"],
                   capabilities: declared.length ? declared : inferred,
@@ -136,7 +206,7 @@ export function scanInstalledPlugins(config) {
                   lifecycle: {
                     discovered: "yes",
                     present: "yes",
-                    installed: "yes",
+                    installed: "unknown",
                     enabled: "unknown",
                     authenticated: "unknown",
                     runnable: "unknown",
@@ -156,7 +226,7 @@ export function scanInstalledPlugins(config) {
               if (path.basename(file) === "SKILL.md") continue;
               records += 1;
               const relative = path.relative(componentRoot, file).split(path.sep).join("/");
-              const id = `${type}:installed:${slug}:${slugify(version)}:${stableHash(relative)}`;
+              const id = `${type}:installed:${slug}:${versionKey}:${stableHash(relative)}`;
               artifacts.push(
                 createArtifact({
                   id,
@@ -187,7 +257,7 @@ export function scanInstalledPlugins(config) {
           const hooksFile = path.join(versionRoot, "hooks.json");
           if (fs.existsSync(hooksFile)) {
             records += 1;
-            const id = `hook:installed:${slug}:${slugify(version)}:lifecycle`;
+            const id = `hook:installed:${slug}:${versionKey}:lifecycle`;
             artifacts.push(
               createArtifact({
                 id,

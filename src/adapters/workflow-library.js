@@ -3,7 +3,7 @@ import path from "node:path";
 import { createArtifact, componentRisk } from "../model.js";
 import { inferCapabilities } from "../classify.js";
 import { parseSkillFile } from "./skills.js";
-import { readJson, safeText, slugify, stableHash, walkFiles } from "../utils.js";
+import { readJson, safeText, identitySlug, stableHash, walkFiles } from "../utils.js";
 
 export function scanWorkflowLibrary(config) {
   const root = config.workflowLibraryRoot;
@@ -58,10 +58,11 @@ export function scanWorkflowLibrary(config) {
       const relative = path.relative(root, file).split(path.sep).join("/");
       const skill = parseSkillFile(file, {
         sourceKey: "coding-workflow-library",
-        pathKey: slugify(relative),
+        pathKey: identitySlug(relative),
         source: "coding-workflow-library",
         hosts: ["local-cli", "codex", "openclaw"],
         installed: true,
+        provider: providerId,
         relativeLocation: relative,
       });
       artifacts.push(skill);
@@ -105,9 +106,11 @@ export function scanWorkflowLibrary(config) {
   if (fs.existsSync(routeFile)) {
     try {
       const data = readJson(routeFile);
-      for (const route of data.routes || []) {
+      if (!Array.isArray(data.routes)) throw new Error("Missing routes");
+      for (const route of data.routes) {
+        if (!route?.id || typeof route.id !== "string") throw new Error("Missing route identity");
         records += 1;
-        const id = `workflow-route:${slugify(route.id)}`;
+        const id = `workflow-route:${identitySlug(route.id)}`;
         artifacts.push(
           createArtifact({
             id,
@@ -129,7 +132,8 @@ export function scanWorkflowLibrary(config) {
             },
             risk: { level: route.explicit_permission_required ? "medium" : "low", reasons: route.explicit_permission_required ? ["route requires explicit authority"] : [] },
             metadata: {
-              permissionLevel: safeText(route.permission_level, 60) || null,
+              manifestDigest: stableHash(JSON.stringify(route), 64),
+              permissionLevel: safeText(route.permission_level, 120) || null,
               explicitPermissionRequired: route.explicit_permission_required === true,
               evidenceRequiredCount: Array.isArray(route.evidence_required) ? route.evidence_required.length : 0,
             },
@@ -190,7 +194,7 @@ export function scanWorkflowLibrary(config) {
           installed: "yes",
           enabled: "unknown",
           authenticated: "not_applicable",
-          runnable: type === "helper-script" ? "unknown" : "not_applicable",
+          runnable: ["helper-script", "command"].includes(type) ? "unknown" : "not_applicable",
           verified: "unknown",
         },
         risk,

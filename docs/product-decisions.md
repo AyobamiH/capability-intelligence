@@ -1,5 +1,13 @@
 # Product Decisions
 
+## Cache and prerequisite evidence — 28 December 2026
+
+Two real cache inventories and a separate operator fixture demonstrate that one fixed manifest location misses supported plugin metadata. Accept the three documented locations in the existing root, retaining a single identity check and refusing ambiguous evidence. Do not follow manifest paths or infer the active version. Use exact names for bounded prerequisite hints, not installation or proof of access. An inspection match that also describes privileged writes must be deferred.
+
+## Customer decision correction — 27 December 2026
+
+Conflicting skill names and partial coverage in real first use justify a patch. Use descriptions to corroborate task fit, defer plausible external effects and state the source scope even when abstaining. This deterministic policy is not semantic understanding. Preserve local-only observations; no second real producer justifies issuer infrastructure (CI-008). No allowlisted evidence selects an active cached version (CI-009). Keep those two investigations conditional. Do not change the hosted, execution or browser roadmap. Existing npm versions are immutable; a fix needs separate protected validation and maintainer approval.
+
 ## Current Product
 
 Capability Intelligence remains a standalone, public-source, local-first alpha for a technical operator. It inventories capability metadata and evidence state. It does not execute capabilities, run autonomous coding workflows, or verify engineering outcomes.
@@ -36,7 +44,7 @@ Seven product-recon handoff/model drafts are retained as a dated historical snap
 
 ## Distribution And Licence
 
-John selected the MIT License and the public repository identity `AyobamiH/capability-intelligence`. MIT permits use, modification, redistribution, sublicensing, and commercial use when the copyright and licence notice are retained, and supplies the software without warranty. The independently verified npm release is `capability-intelligence@0.1.0`; its registry artifact hash matches the locally reviewed tarball. This decision does not approve a hosted launch or weaken runtime authority boundaries.
+John selected the MIT License and the public repository identity `AyobamiH/capability-intelligence`. MIT permits use, modification, redistribution, sublicensing, and commercial use when the copyright and licence notice are retained, and supplies the software without warranty. The first independently verified npm release was `capability-intelligence@0.1.0`; its registry artifact hash matches the locally reviewed tarball. This decision does not approve a hosted launch or weaken runtime authority boundaries.
 
 ## Hosted Direction
 
@@ -49,13 +57,6 @@ The hosted architecture is deferred product research. No accounts, organisation 
 - Should connector enabled flags remain lifecycle hints or move entirely to metadata?
 - Which non-Chromium browsers become supported if the product is distributed?
 - What operational support level is sustainable as public users exercise additional environments?
-
-
-## Distribution reconciliation — 2026-10-09
-
-Candidate `0.2.0` reconciles npm with the current GitHub implementation under the owner-authorised package update objective. Local validation, tarball inspection, clean installation, and authenticated publication are required. Registry publication is pending; existing product authority and execution boundaries remain unchanged.
-
-Validation evidence: Passed npm run check (43 tests and strict live source coverage), coverage, outcome search and all four receipt tests. A fresh-cache tarball install and CLI help passed; package-path and credential-pattern checks found no issues. Registry publication and post-publication installation remain pending.
 
 
 ## Registry acceptance — 2026-10-10

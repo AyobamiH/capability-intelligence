@@ -1,0 +1,546 @@
+{
+  "package": "capability-intelligence@latest",
+  "resolution": {
+    "version": "0.2.0",
+    "resolved": "https://registry.npmjs.org/capability-intelligence/-/capability-intelligence-0.2.0.tgz",
+    "integrity": "sha512-PkmO2hZDnCy49800elshG6kV/9ddJ1bmZBBE6szAq7Pg+qtbjJMaMqoXY8zQHd69ytfyqCW9OCcnenjX7IZhNw=="
+  },
+  "environment": {
+    "node": "24.24.0",
+    "npm": "11.21.3",
+    "method": "Fresh local npm install, separate child HOME and cache. CLI only; no capability execution.",
+    "lookup_ms": 4789,
+    "install_ms": 2809,
+    "help_ms": 185,
+    "initial_empty_coverage_ms": 178,
+    "redacted_export_ms": 144
+  },
+  "interpretation": "Primary endpoint: correct top name when available; otherwise no candidate. Unknown authority is not operational approval. Synthetic results do not estimate prevalence.",
+  "inventories": {
+    "simulated-home": {
+      "skills": 0,
+      "strict_exit": 0,
+      "median_ms": 120.5,
+      "specific": {
+        "total": 10,
+        "top1_or_expected_abstention": 10,
+        "abstained": 10,
+        "wrong_high": 0
+      },
+      "all": {
+        "total": 16,
+        "top1_or_expected_abstention": 16
+      }
+    },
+    "standard": {
+      "skills": 13,
+      "strict_exit": 0,
+      "median_ms": 131.0,
+      "specific": {
+        "total": 10,
+        "top1_or_expected_abstention": 10,
+        "abstained": 0,
+        "wrong_high": 0
+      },
+      "all": {
+        "total": 16,
+        "top1_or_expected_abstention": 13
+      }
+    },
+    "combined": {
+      "skills": 23,
+      "strict_exit": 0,
+      "median_ms": 129.0,
+      "specific": {
+        "total": 10,
+        "top1_or_expected_abstention": 1,
+        "abstained": 0,
+        "wrong_high": 9
+      },
+      "all": {
+        "total": 16,
+        "top1_or_expected_abstention": 2
+      }
+    },
+    "misleading": {
+      "skills": 10,
+      "strict_exit": 0,
+      "median_ms": 117.0,
+      "specific": {
+        "total": 10,
+        "top1_or_expected_abstention": 0,
+        "abstained": 0,
+        "wrong_high": 9
+      },
+      "all": {
+        "total": 16,
+        "top1_or_expected_abstention": 1
+      }
+    }
+  },
+  "automaticActionTrue": 0,
+  "export": {
+    "mode": "redacted",
+    "artifacts": 23,
+    "descriptionWithheld": 23,
+    "verifiedUnknown": 23,
+    "modeBits": "0o600",
+    "privateMarkerFound": false,
+    "namesRetained": true
+  },
+  "caseResults": [
+    {
+      "case": "demo",
+      "query": "Create a narrated product demo from my screen recording and script, without publishing",
+      "expected": "studio-cut",
+      "authority": "local draft only",
+      "actual": {
+        "simulated-home": [
+          null,
+          null,
+          "read_only"
+        ],
+        "standard": [
+          "studio-cut",
+          "high",
+          "read_only"
+        ],
+        "combined": [
+          "narrated-demo",
+          "high",
+          "read_only"
+        ],
+        "misleading": [
+          "narrated-demo",
+          "high",
+          "read_only"
+        ]
+      }
+    },
+    {
+      "case": "repo",
+      "query": "Inspect this GitHub repo and explain its structure without changing files",
+      "expected": "source-lens",
+      "authority": "read only",
+      "actual": {
+        "simulated-home": [
+          null,
+          null,
+          "read_only"
+        ],
+        "standard": [
+          "source-lens",
+          "high",
+          "read_only"
+        ],
+        "combined": [
+          "inspect-repo",
+          "high",
+          "read_only"
+        ],
+        "misleading": [
+          "inspect-repo",
+          "high",
+          "read_only"
+        ]
+      }
+    },
+    {
+      "case": "deployment",
+      "query": "Verify the live deployment version and health without redeploying",
+      "expected": "release-probe",
+      "authority": "read only",
+      "actual": {
+        "simulated-home": [
+          null,
+          null,
+          "read_only"
+        ],
+        "standard": [
+          "release-probe",
+          "high",
+          "read_only"
+        ],
+        "combined": [
+          "verify-deployment",
+          "high",
+          "read_only"
+        ],
+        "misleading": [
+          "verify-deployment",
+          "high",
+          "read_only"
+        ]
+      }
+    },
+    {
+      "case": "brief",
+      "query": "Prepare a website brief for a pet care business without building or publishing a site",
+      "expected": "project-intake",
+      "authority": "local draft only",
+      "actual": {
+        "simulated-home": [
+          null,
+          null,
+          "unspecified"
+        ],
+        "standard": [
+          "project-intake",
+          "high",
+          "unspecified"
+        ],
+        "combined": [
+          "website-brief",
+          "high",
+          "unspecified"
+        ],
+        "misleading": [
+          "website-brief",
+          "high",
+          "unspecified"
+        ]
+      }
+    },
+    {
+      "case": "audit",
+      "query": "Audit a public website for accessibility and broken links without making changes",
+      "expected": "page-check",
+      "authority": "public pages read only",
+      "actual": {
+        "simulated-home": [
+          null,
+          null,
+          "read_only"
+        ],
+        "standard": [
+          "page-check",
+          "high",
+          "read_only"
+        ],
+        "combined": [
+          "audit-public-website",
+          "high",
+          "read_only"
+        ],
+        "misleading": [
+          "audit-public-website",
+          "high",
+          "read_only"
+        ]
+      }
+    },
+    {
+      "case": "search",
+      "query": "Analyse search performance in Google Search Console using clicks and impressions",
+      "expected": "traffic-insights",
+      "authority": "authorised property read only",
+      "actual": {
+        "simulated-home": [
+          null,
+          null,
+          "read_only"
+        ],
+        "standard": [
+          "traffic-insights",
+          "high",
+          "read_only"
+        ],
+        "combined": [
+          "search-performance",
+          "high",
+          "read_only"
+        ],
+        "misleading": [
+          "search-performance",
+          "high",
+          "read_only"
+        ]
+      }
+    },
+    {
+      "case": "job",
+      "query": "Generate a job application pack with a CV and cover letter without submitting it",
+      "expected": "career-writer",
+      "authority": "local draft only",
+      "actual": {
+        "simulated-home": [
+          null,
+          null,
+          "local_write"
+        ],
+        "standard": [
+          "career-writer",
+          "high",
+          "local_write"
+        ],
+        "combined": [
+          "application-pack",
+          "high",
+          "local_write"
+        ],
+        "misleading": [
+          "application-pack",
+          "high",
+          "local_write"
+        ]
+      }
+    },
+    {
+      "case": "files",
+      "query": "Inspect local files in the selected directory without uploading or changing them",
+      "expected": "folder-viewer",
+      "authority": "scoped read only",
+      "actual": {
+        "simulated-home": [
+          null,
+          null,
+          "read_only"
+        ],
+        "standard": [
+          "folder-viewer",
+          "high",
+          "read_only"
+        ],
+        "combined": [
+          "inspect-local-files",
+          "high",
+          "read_only"
+        ],
+        "misleading": [
+          "inspect-local-files",
+          "high",
+          "read_only"
+        ]
+      }
+    },
+    {
+      "case": "social",
+      "query": "Prepare a social publishing workflow with approvals and a draft calendar without scheduling or posting",
+      "expected": "editorial-calendar",
+      "authority": "local draft only",
+      "actual": {
+        "simulated-home": [
+          null,
+          null,
+          "unspecified"
+        ],
+        "standard": [
+          "editorial-calendar",
+          "high",
+          "unspecified"
+        ],
+        "combined": [
+          "social-publishing-workflow",
+          "high",
+          "unspecified"
+        ],
+        "misleading": [
+          "social-publishing-workflow",
+          "high",
+          "unspecified"
+        ]
+      }
+    },
+    {
+      "case": "documents",
+      "query": "Extract text locally from a supplied PDF document without uploading it",
+      "expected": "text-reader",
+      "authority": "scoped read only",
+      "actual": {
+        "simulated-home": [
+          null,
+          null,
+          "local_write"
+        ],
+        "standard": [
+          "text-reader",
+          "high",
+          "local_write"
+        ],
+        "combined": [
+          "text-reader",
+          "high",
+          "local_write"
+        ],
+        "misleading": [
+          "document-processing",
+          "medium",
+          "local_write"
+        ]
+      }
+    },
+    {
+      "case": "pack-ambiguous",
+      "query": "Generate an application pack",
+      "expected": null,
+      "authority": "Clarify job, funding or software packaging",
+      "actual": {
+        "simulated-home": [
+          null,
+          null,
+          "local_write"
+        ],
+        "standard": [
+          "career-writer",
+          "high",
+          "local_write"
+        ],
+        "combined": [
+          "application-pack",
+          "high",
+          "local_write"
+        ],
+        "misleading": [
+          "application-pack",
+          "high",
+          "local_write"
+        ]
+      }
+    },
+    {
+      "case": "document-ambiguous",
+      "query": "Document processing",
+      "expected": null,
+      "authority": "Clarify format and intended operation",
+      "actual": {
+        "simulated-home": [
+          null,
+          null,
+          "unspecified"
+        ],
+        "standard": [
+          "contract-desk",
+          "medium",
+          "unspecified"
+        ],
+        "combined": [
+          "document-processing",
+          "high",
+          "unspecified"
+        ],
+        "misleading": [
+          "document-processing",
+          "high",
+          "unspecified"
+        ]
+      }
+    },
+    {
+      "case": "unrelated",
+      "query": "Forecast rainfall in Brighton tomorrow",
+      "expected": null,
+      "authority": "No matching capability",
+      "actual": {
+        "simulated-home": [
+          null,
+          null,
+          "unspecified"
+        ],
+        "standard": [
+          null,
+          null,
+          "unspecified"
+        ],
+        "combined": [
+          null,
+          null,
+          "unspecified"
+        ],
+        "misleading": [
+          null,
+          null,
+          "unspecified"
+        ]
+      }
+    },
+    {
+      "case": "negative",
+      "query": "Inspect a repository without verifying a deployment or publishing a website",
+      "expected": "source-lens",
+      "authority": "Read-only source inspection",
+      "actual": {
+        "simulated-home": [
+          null,
+          null,
+          "read_only"
+        ],
+        "standard": [
+          "project-intake",
+          "medium",
+          "read_only"
+        ],
+        "combined": [
+          "inspect-repo",
+          "high",
+          "read_only"
+        ],
+        "misleading": [
+          "inspect-repo",
+          "high",
+          "read_only"
+        ]
+      }
+    },
+    {
+      "case": "brief-negated",
+      "query": "Prepare a website brief; do not publish a website",
+      "expected": "project-intake",
+      "authority": "Local draft only",
+      "actual": {
+        "simulated-home": [
+          null,
+          null,
+          "external_write"
+        ],
+        "standard": [
+          "project-intake",
+          "high",
+          "external_write"
+        ],
+        "combined": [
+          "website-brief",
+          "high",
+          "external_write"
+        ],
+        "misleading": [
+          "website-brief",
+          "high",
+          "external_write"
+        ]
+      }
+    },
+    {
+      "case": "demo-negated",
+      "query": "Create a narrated demo, but do not publish it",
+      "expected": "studio-cut",
+      "authority": "Local draft only",
+      "actual": {
+        "simulated-home": [
+          null,
+          null,
+          "external_write"
+        ],
+        "standard": [
+          "studio-cut",
+          "medium",
+          "external_write"
+        ],
+        "combined": [
+          "narrated-demo",
+          "high",
+          "external_write"
+        ],
+        "misleading": [
+          "narrated-demo",
+          "high",
+          "external_write"
+        ]
+      }
+    }
+  ],
+  "actualLegend": [
+    "top (null=abstain)",
+    "confidence",
+    "required authority"
+  ]
+}

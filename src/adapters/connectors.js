@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createArtifact } from "../model.js";
 import { inferCapabilities } from "../classify.js";
-import { readJson, safeText, stableHash, walkFiles } from "../utils.js";
+import { readJson, directoryLabel, stableHash, walkFiles } from "../utils.js";
 
 export function scanConnectors(config) {
   const root = path.join(config.codexRoot, "cache", "codex_app_directory");
@@ -19,9 +19,9 @@ export function scanConnectors(config) {
       if (!Array.isArray(data.connectors)) throw new Error("connectors array missing");
       records += data.connectors.length;
       for (const connector of data.connectors) {
-        if (!connector.id) {
+        if (!connector?.id) {
           findings.push({
-            level: "warning",
+            level: "error",
             code: "connector_identity_missing",
             source: "codex-app-directory",
             message: "A connector record lacked a stable identity and was not represented.",
@@ -46,6 +46,7 @@ export function scanConnectors(config) {
   }
 
   const artifacts = [...byIdentity.entries()].map(([identity, connector]) => {
+    const label = directoryLabel(connector);
     const capabilities = inferCapabilities(
       connector.name,
       connector.description,
@@ -56,8 +57,8 @@ export function scanConnectors(config) {
     return createArtifact({
       id: `connector:${stableHash(identity)}`,
       type: "connector",
-      name: connector.name,
-      description: connector.description || connector.appMetadata?.seoDescription,
+      name: label(connector.name),
+      description: label(connector.description || connector.appMetadata?.seoDescription),
       source: "codex-app-directory",
       hosts: ["codex"],
       capabilities,
@@ -75,12 +76,12 @@ export function scanConnectors(config) {
       metadata: {
         accessibleHint: booleanState(connector.isAccessible),
         enabledHint: booleanState(connector.isEnabled),
-        distributionChannel: safeText(connector.distributionChannel, 80) || null,
+        distributionChannel: label(connector.distributionChannel).slice(0, 80) || null,
         categories: Array.isArray(connector.appMetadata?.categories)
-          ? connector.appMetadata.categories.map((value) => safeText(value, 80)).filter(Boolean)
+          ? connector.appMetadata.categories.map((value) => label(value).slice(0, 80)).filter(Boolean)
           : [],
         pluginDisplayNames: Array.isArray(connector.pluginDisplayNames)
-          ? connector.pluginDisplayNames.map((value) => safeText(value, 100)).filter(Boolean)
+          ? connector.pluginDisplayNames.map((value) => label(value).slice(0, 100)).filter(Boolean)
           : [],
       },
     });
@@ -98,7 +99,7 @@ export function scanConnectors(config) {
         records,
         represented: artifacts.length,
         deduplicated: records - artifacts.length - missingIdentity,
-        parseFailures,
+        parseFailures: parseFailures + missingIdentity,
         metadata: { files: files.length, recordsWithoutIdentity: missingIdentity },
       },
     ],

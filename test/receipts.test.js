@@ -128,3 +128,35 @@ function captureIo() {
   const stderr = [];
   return { stdout, stderr, out(value) { stdout.push(String(value)); }, err(value) { stderr.push(String(value)); } };
 }
+
+test("same-time conflicts fail closed; a changed skill body or a mere filename cannot verify", t => {
+  const home = fixtureHome(t);
+  const initial = scanEnvironment({ home });
+  const skill = initial.artifacts.find(a => a.source === "shared-agent-skills");
+  const bundle = receiptBundle(skill);
+  const clash = { ...bundle.receipts[0], receiptId: "different-id", outcome: "failed" };
+  for (const pair of [[clash, bundle.receipts[0]], [bundle.receipts[0], clash], [clash, clash]]) {
+    assert.equal(applyObservedReceipts(initial, { schemaVersion: "1.0", receipts: pair }, { now: NOW }).report.status, "failed");
+  }
+  assert.equal(applyObservedReceipts(initial, bundle, { now: NOW }).report.verified, 1);
+  fs.appendFileSync(path.join(home, ".agents/skills/shared/SKILL.md"), "Changed behaviour.\n");
+  assert.equal(applyObservedReceipts(scanEnvironment({ home }), bundle, { now: NOW }).report.stale, 1);
+  const schema = initial.artifacts.find(a => a.type === "schema");
+  assert.equal(applyObservedReceipts(initial, receiptBundle(schema), { now: NOW }).report.stale, 1);
+  const wrong = receiptBundle(skill, { artifactId: "plugin:alpha" });
+  assert.equal(applyObservedReceipts(initial, wrong, { now: NOW }).report.verified, 0);
+});
+
+test("a receipt cannot follow identical content across private or slug-equivalent skill paths", t => {
+  const home = fixtureHome(t);
+  let before = "shared";
+  for (const after of ["app_1111111111111111", "app_2222222222222222", "same.name", "same-name"]) {
+    const skill = scanEnvironment({ home }).artifacts.find(a => a.source === "shared-agent-skills");
+    const bundle = receiptBundle(skill);
+    fs.renameSync(path.join(home, ".agents/skills", before), path.join(home, ".agents/skills", after));
+    const report = applyObservedReceipts(scanEnvironment({ home }), bundle, { now: NOW }).report;
+    assert.equal(report.verified, 0);
+    assert.equal(report.stale + report.unmatched, 1);
+    before = after;
+  }
+});

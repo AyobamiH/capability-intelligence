@@ -4,6 +4,14 @@
 
 Capability Intelligence is an MIT-licensed, public-source, public-npm, local-first alpha with a proven read-only inventory core, deterministic query surfaces, strict coverage accounting, bounded loopback inspection, and an explicit observed-receipt overlay. Version `0.2.0` is verified on npm. It is useful to one technical operator and has synthetic integration coverage. Distribution does not make it a hosted service, capability executor, or cryptographic attestation system.
 
+## Acceptance extension — 28 December 2026
+
+A second operator exercise exposed incomplete manifest discovery and an inspection task selecting a retry/rollback tool. The revised 0.2.1 candidate recognises three fixed cache layouts, exposes the difference between a declared version and an opaque revision, and treats explicitly named prerequisites as unverified hints. The previous five missing-manifest errors on two profiles were an adapter limitation: four manifests were at the version root and one in the Claude layout. Truly incomplete caches must still fail. Manifest app and MCP declarations do not prove installation and cannot be recommended independently. Keep CI-017 open through protected validation, release and fresh registry replay. No commercial or external adoption inference follows.
+
+## Customer acceptance — 27 December 2026
+
+Keep the local-first alpha designation. The independent npm 0.2.0 exercise achieved 10/10 intended results with ordinary names but only 1/10 when conflicting names were added. A green scan can also mean zero available sources. See the repository evaluation in `docs/evaluations/2026-12-27` and issue #5. The 0.2.1 correction is a candidate. Do not infer production acceptance from synthetic regression success or a tarball installation. CI-017 needs exact revision checks and a fresh independent registry exercise. No human adoption or commercial demand is established.
+
 ## Intended Role
 
 The product answers:
@@ -80,7 +88,7 @@ Lifecycle truth is monotonic only within the evidence available to one report. A
 
 ## Portability Goals
 
-The core remains dependency-free Node.js with deterministic fixtures on supported Node versions. Platform-specific file permissions degrade safely on Windows. Browser audits remain optional until browser distribution is selected.
+The core remains dependency-free Node.js with deterministic fixtures on supported Node versions. Platform-specific file permissions degrade safely on Windows. UI changes require the Chromium audit; other engines remain outside the tested scope.
 
 ## Near-Term Direction
 
@@ -91,13 +99,6 @@ The core remains dependency-free Node.js with deterministic fixtures on supporte
 ## Longer-Term Direction
 
 Only evidence may promote signed receipts, additional browsers, stronger distribution support, or a hosted import service. Capability acquisition, automatic installation, and autonomous invocation remain separate product concerns and should not be folded into this inventory layer merely to make it appear more autonomous.
-
-
-## Distribution reconciliation — 2026-10-09
-
-Candidate `0.2.0` reconciles npm with the current GitHub implementation under the owner-authorised package update objective. Local validation, tarball inspection, clean installation, and authenticated publication are required. Registry publication is pending; existing product authority and execution boundaries remain unchanged.
-
-Validation evidence: Passed npm run check (43 tests and strict live source coverage), coverage, outcome search and all four receipt tests. A fresh-cache tarball install and CLI help passed; package-path and credential-pattern checks found no issues. Registry publication and post-publication installation remain pending.
 
 
 ## Registry acceptance — 2026-10-10

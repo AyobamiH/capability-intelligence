@@ -20,7 +20,7 @@
       <section class="toolbar" aria-label="Capability filters">
         <label class="search">
           <span>Find an outcome or capability</span>
-          <input id="search" type="search" placeholder="e.g. create a product video" autocomplete="off" />
+          <input id="search" type="search" maxlength="500" placeholder="e.g. create a product video" autocomplete="off" />
         </label>
         <label>
           <span>Type</span>
@@ -40,6 +40,15 @@
         <button id="reset-filters" class="secondary" type="button">Reset filters</button>
       </section>
 
+      <section class="decision" aria-label="Advisory decision">
+        <div class="actions">
+          <button type="button" id="recommend">Recommend for this outcome</button>
+          <a href="/api/export" download="capabilities-redacted.json">Download redacted JSON</a>
+        </div>
+        <p class="hint">Advice uses the full local snapshot. No tools run. Review names and IDs before sharing an export.</p>
+        <div id="advice" role="status" aria-live="polite"></div>
+      </section>
+
       <div id="load-state" class="notice" role="status" aria-live="polite" hidden>
         <span id="load-message"></span>
         <button id="retry-load" class="secondary" type="button" hidden>Retry</button>
@@ -50,7 +59,7 @@
       <div class="workspace">
         <aside class="details" aria-labelledby="details-title">
           <p class="eyebrow">Evidence detail</p>
-          <h2 id="details-title">Select a capability</h2>
+          <h2 id="details-title" tabindex="-1">Select a capability</h2>
           <div id="details-body">
             <p>Choose a capability to inspect lifecycle truth, evidence classification, risk, metadata, and relationships.</p>
           </div>
@@ -62,7 +71,7 @@
               <p class="eyebrow">Environment inventory</p>
               <h2 id="inventory-title">Capabilities</h2>
             </div>
-            <p id="result-count">Loading</p>
+            <p id="result-count" aria-live="polite">Loading</p>
           </div>
           <div class="table-wrap">
             <table>

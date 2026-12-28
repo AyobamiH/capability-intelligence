@@ -8,12 +8,12 @@ import { scanWorkflowLibrary } from "./adapters/workflow-library.js";
 import { scanInstalledPlugins } from "./adapters/installed-plugins.js";
 import { scanOpenClawNativePlugins } from "./adapters/openclaw-native.js";
 import { buildGraph } from "./graph.js";
-import { stableSort, toIso } from "./utils.js";
+import { stableHash, stableSort, toIso, privateText } from "./utils.js";
 import { validateInventoryShape } from "./validation.js";
 
 const ADAPTERS = [
-  scanPluginCatalog,
   scanInstalledPlugins,
+  scanPluginCatalog,
   scanSkillRoots,
   scanAppTools,
   scanConnectors,
@@ -62,9 +62,16 @@ export function defaultConfig(home = os.homedir()) {
 
 export function scanEnvironment(options = {}) {
   const config = options.config || defaultConfig(options.home);
+  const installedManifests = new Set();
   const results = ADAPTERS.map((adapter) => {
     try {
-      return adapter(config);
+      const result = adapter(config, installedManifests);
+      if (adapter === scanInstalledPlugins) {
+        for (const artifact of result.artifacts) {
+          if (artifact.type === "plugin-installation") installedManifests.add(artifact.metadata.manifestDigest);
+        }
+      }
+      return result;
     } catch {
       return {
         artifacts: [],
@@ -103,8 +110,24 @@ export function scanEnvironment(options = {}) {
     artifactIds.add(artifact.id);
     artifacts.push(artifact);
   }
+  // Withholding every sensitive identity as one literal breaks inspection and
+  // can bind multiple observations to one ID. Preserve joins with opaque IDs.
+  const remap = new Map();
+  for (const artifact of artifacts) {
+    if (privateText(artifact.id) !== artifact.id) remap.set(artifact.id, "opaque:" + stableHash(artifact.id, 32));
+  }
+  for (const artifact of artifacts) {
+    artifact.id = remap.get(artifact.id) ?? artifact.id;
+    for (const key of ["provider", "catalogueArtifact"]) {
+      if (remap.has(artifact.metadata[key])) artifact.metadata[key] = remap.get(artifact.metadata[key]);
+    }
+  }
   const sortedArtifacts = stableSort(artifacts, (artifact) => artifact.id);
   const graph = buildGraph(sortedArtifacts, results.flatMap((result) => result.edges || []));
+  for (const edge of graph.edges) {
+    edge.from = remap.get(edge.from) ?? edge.from;
+    edge.to = remap.get(edge.to) ?? edge.to;
+  }
   const sources = stableSort(results.flatMap((result) => result.sources || []), (source) => source.id);
   const inventory = {
     schemaVersion: "1.0",
@@ -123,8 +146,18 @@ export function scanEnvironment(options = {}) {
       artifactCount: sortedArtifacts.length,
     },
   };
+  // One boundary for CLI, dashboard, graph, findings and exports, including
+  // metadata not constructed through safeText (e.g. structural paths).
+  withholdPrivateValues(inventory);
   inventory.coverage = evaluateCoverage(inventory);
   return inventory;
+}
+
+function withholdPrivateValues(record) {
+  for (const [key, value] of Object.entries(record)) {
+    if (typeof value === "string") record[key] = privateText(value);
+    else if (value && typeof value === "object") withholdPrivateValues(value);
+  }
 }
 
 export function evaluateCoverage(inventory) {
@@ -166,11 +199,11 @@ export function redactedInventory(inventory) {
   const copy = structuredClone(inventory);
   copy.exportMode = "redacted";
   for (const artifact of copy.artifacts) {
-    if (!["codex-plugin-catalog", "coding-workflow-library"].includes(artifact.source)) {
-      artifact.description = artifact.description ? "Description withheld in redacted export." : "";
-    }
+    artifact.description = artifact.description ? "Description withheld in redacted export." : "";
     delete artifact.metadata.relativeLocation;
     delete artifact.metadata.connectorName;
+    delete artifact.metadata.sourceDigest;
+    delete artifact.metadata.manifestDigest;
   }
   copy.coverage = evaluateCoverage(copy);
   return copy;
@@ -193,7 +226,7 @@ export function findUnsafeOutput(value, pathLabel = "inventory") {
       }
       return;
     }
-    if (typeof item === "string" && UNSAFE_VALUE_PATTERNS.some((pattern) => pattern.test(item))) {
+    if (typeof item === "string" && (privateText(item) !== item || UNSAFE_VALUE_PATTERNS.some((pattern) => pattern.test(item)))) {
       failures.push(`${currentPath}: unsafe value pattern`);
     }
   }

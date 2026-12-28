@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { inferCapabilities } from "../classify.js";
 import { componentRisk, createArtifact } from "../model.js";
-import { pathExists, readJson, safeName, safeText, stableSort, unique } from "../utils.js";
+import { assertMetadataPath, isExcludedPath, stableHash, identitySlug, pathExists, readJson, safeName, safeText, stableSort, unique } from "../utils.js";
 
 export function scanOpenClawNativePlugins(config) {
   const artifacts = [];
@@ -15,6 +15,7 @@ export function scanOpenClawNativePlugins(config) {
       continue;
     }
 
+    assertMetadataPath(root.path);
     const manifests = discoverManifests(root);
     let represented = 0;
     let parseFailures = 0;
@@ -23,7 +24,7 @@ export function scanOpenClawNativePlugins(config) {
         const manifest = readJson(manifestPath);
         const id = safeText(manifest.id || path.basename(path.dirname(manifestPath)), 120);
         if (!id) throw new Error("missing plugin id");
-        artifacts.push(toArtifact({ manifest, id, root }));
+        artifacts.push(toArtifact({ manifest, id, root, manifestPath }));
         represented += 1;
       } catch {
         parseFailures += 1;
@@ -57,9 +58,10 @@ function discoverManifests(root) {
 function discoverManagedNpmManifests(root) {
   const manifests = [];
   for (const project of fs.readdirSync(root, { withFileTypes: true })) {
-    if (!project.isDirectory()) continue;
+    if (!project.isDirectory() || isExcludedPath(project.name)) continue;
     const scope = path.join(root, project.name, "node_modules", "@openclaw");
     if (!pathExists(scope)) continue;
+    assertMetadataPath(scope);
     for (const packageEntry of fs.readdirSync(scope, { withFileTypes: true })) {
       if (!packageEntry.isDirectory()) continue;
       const manifest = path.join(scope, packageEntry.name, "openclaw.plugin.json");
@@ -69,7 +71,7 @@ function discoverManagedNpmManifests(root) {
   return stableSort(manifests);
 }
 
-function toArtifact({ manifest, id, root }) {
+function toArtifact({ manifest, id, root, manifestPath }) {
   const surfaces = surfaceCounts(manifest);
   const description = safeText(manifest.description || `${safeName(manifest.name || id)} OpenClaw plugin.`);
   const capabilities = unique([
@@ -78,7 +80,7 @@ function toArtifact({ manifest, id, root }) {
   ]);
   const installed = ["local-extension", "managed-npm"].includes(root.kind) ? "yes" : "unknown";
   return createArtifact({
-    id: `openclaw-plugin:${root.id}:${id}`,
+    id: `openclaw-plugin:${root.id}:${id === "[withheld]" ? identitySlug(manifest.id || path.basename(path.dirname(manifestPath))) : id}`,
     type: "plugin",
     name: manifest.name || id,
     description,
@@ -90,6 +92,7 @@ function toArtifact({ manifest, id, root }) {
     risk: componentRisk("app-integration"),
     metadata: {
       manifestId: id,
+      manifestDigest: stableHash(JSON.stringify(manifest), 64),
       origin: root.kind,
       enabledByDefault: manifest.enabledByDefault === true,
       activationOnStartup: manifest.activation?.onStartup === true,

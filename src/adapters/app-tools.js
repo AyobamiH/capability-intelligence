@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createArtifact, toolRisk } from "../model.js";
 import { inferCapabilities } from "../classify.js";
-import { countSchemaFields, readJson, safeText, slugify, stableHash, walkFiles } from "../utils.js";
+import { countSchemaFields, readJson, directoryLabel, safeText, slugify, stableHash, walkFiles } from "../utils.js";
 
 export function scanAppTools(config) {
   const root = path.join(config.codexRoot, "cache", "codex_apps_tools");
@@ -10,7 +10,7 @@ export function scanAppTools(config) {
   const artifacts = [];
   const findings = [];
   const files = walkFiles(root, (file) => file.endsWith(".json"));
-  const seen = new Set();
+  const seen = new Map();
   let records = 0;
   let deduplicated = 0;
   let parseFailures = 0;
@@ -21,20 +21,37 @@ export function scanAppTools(config) {
       if (!Array.isArray(data.tools)) throw new Error("tools array missing");
       records += data.tools.length;
       for (const record of data.tools) {
-        const tool = record.tool || {};
-        const namespace = safeText(record.tool_namespace || record.server_name || "app", 80);
-        const toolName = safeText(tool.name || record.tool_name, 120);
-        const identity = `${namespace}:${toolName}`;
-        if (seen.has(identity)) {
-          deduplicated += 1;
+        const tool = record?.tool || {};
+        if (!safeText(tool.name || record?.tool_name)) {
+          parseFailures += 1;
+          findings.push({ level: "error", code: "tool_identity_missing", source: "codex-app-tools",
+            message: "A tool lacked a usable identity." });
           continue;
         }
-        seen.add(identity);
+        const rawNamespace = record.tool_namespace || record.server_name || "app";
+        const label = directoryLabel(record);
+        const namespace = label(rawNamespace).slice(0, 80);
+        const toolName = label(tool.name || record.tool_name).slice(0, 120);
+        const identity = `${rawNamespace}:${tool.name || record.tool_name}`;
         const annotations = {
           readOnlyHint: tool.annotations?.readOnlyHint === true,
           destructiveHint: tool.annotations?.destructiveHint === true,
           openWorldHint: tool.annotations?.openWorldHint === true,
         };
+        const prior = seen.get(identity);
+        if (prior) {
+          deduplicated += 1;
+          const hints = prior.metadata.annotations;
+          if (JSON.stringify(hints) !== JSON.stringify(annotations)) {
+            hints.readOnlyHint &&= annotations.readOnlyHint;
+            hints.destructiveHint ||= annotations.destructiveHint;
+            hints.openWorldHint ||= annotations.openWorldHint;
+            prior.risk = toolRisk(hints);
+            findings.push({ level: "error", code: "tool_authority_conflict", source: "codex-app-tools",
+              message: "Conflicting cached authority declarations; check the source before use." });
+          }
+          continue;
+        }
         const capabilities = inferCapabilities(
           toolName,
           tool.title,
@@ -46,12 +63,12 @@ export function scanAppTools(config) {
           createArtifact({
             id: `app-tool:${slugify(namespace)}:${slugify(toolName)}:${stableHash(identity, 8)}`,
             type: "app-tool",
-            name: tool.title || toolName,
-            description: tool.description || record.namespace_description,
+            name: label(tool.title) || toolName,
+            description: label(tool.description || record.namespace_description),
             source: "codex-app-tools",
             hosts: ["codex"],
             capabilities,
-            classificationEvidence: "declared",
+            classificationEvidence: capabilities.length ? "inferred" : "structural",
             lifecycle: {
               discovered: "yes",
               present: "yes",
@@ -64,9 +81,9 @@ export function scanAppTools(config) {
             risk: toolRisk(annotations),
             metadata: {
               namespace,
-              connectorName: safeText(record.connector_name, 100) || null,
+              connectorName: label(record.connector_name).slice(0, 100) || null,
               pluginDisplayNames: Array.isArray(record.plugin_display_names)
-                ? record.plugin_display_names.map((name) => safeText(name, 100)).filter(Boolean)
+                ? record.plugin_display_names.map((name) => label(name).slice(0, 100)).filter(Boolean)
                 : [],
               supportsParallelCalls: record.supports_parallel_tool_calls === true,
               annotations,
@@ -78,6 +95,7 @@ export function scanAppTools(config) {
             },
           }),
         );
+        seen.set(identity, artifacts.at(-1));
       }
     } catch {
       parseFailures += 1;

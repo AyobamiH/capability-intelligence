@@ -3,7 +3,10 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { RISK_LEVELS } from "./model.js";
-import { scanEnvironment } from "./scanner.js";
+import { artifactFingerprint } from "./receipts.js";
+import { privateText } from "./utils.js";
+import { recommendCapability } from "./recommend.js";
+import { redactedInventory, scanEnvironment } from "./scanner.js";
 import { hostDiff, inspectArtifact, inventoryHosts, queryArtifactPage, searchArtifacts } from "./query.js";
 
 const STATIC_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "static");
@@ -25,9 +28,37 @@ export async function startServer(options = {}) {
 
 export function createRequestHandler({ inventory }) {
   return (request, response) => {
-    const url = new URL(request.url, "http://127.0.0.1");
+    if (request.headers) {
+      const { host, origin } = request.headers;
+      if (!/^(?:127\.0\.0\.1|localhost)(?::\d+)?$/i.test(host || "") ||
+          (origin && origin !== "http://" + host) ||
+          request.headers["sec-fetch-site"] === "cross-site") {
+        return sendJson(response, 403, { error: "local_access_only" });
+      }
+    }
+    response.setHeader?.("Cache-Control", "no-store");
+    response.setHeader?.("Referrer-Policy", "no-referrer");
+    response.setHeader?.("X-Content-Type-Options", "nosniff");
+    response.setHeader?.("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'");
+    let url;
+    try {
+      url = new URL(request.url, "http://127.0.0.1");
+      if (url.origin !== "http://127.0.0.1" || !request.url.startsWith("/") ||
+          [...url.searchParams.values()].some(value => privateText(value) !== value)) throw new Error();
+    } catch {
+      return sendJson(response, 400, { error: "invalid_request" });
+    }
     if (request.method !== "GET") return sendJson(response, 405, { error: "method_not_allowed" });
     if (url.pathname === "/health") return sendJson(response, 200, { status: "ok", coverage: inventory.coverage.status });
+    if (url.pathname === "/api/recommend") {
+      const outcome = url.searchParams.get("q")?.trim();
+      if (!outcome || outcome.length > 500) return sendJson(response, 400, { error: "invalid_outcome" });
+      return sendJson(response, 200, recommendCapability(inventory, outcome));
+    }
+    if (url.pathname === "/api/export") {
+      response.setHeader("Content-Disposition", 'attachment; filename="capabilities-redacted.json"');
+      return sendJson(response, 200, redactedInventory(inventory));
+    }
     if (url.pathname === "/api/inventory") {
       const error = validatePageRequest(url, inventory);
       if (error) return sendJson(response, 400, { error: "invalid_request", message: error });
@@ -42,6 +73,7 @@ export function createRequestHandler({ inventory }) {
       const id = url.searchParams.get("id") || "";
       if (!id) return sendJson(response, 400, { error: "invalid_request", message: "id is required" });
       const result = inspectArtifact(inventory, id);
+      if (result) result.artifactFingerprint = artifactFingerprint(result.artifact);
       return result ? sendJson(response, 200, result) : sendJson(response, 404, { error: "not_found" });
     }
     if (url.pathname === "/api/diff") {

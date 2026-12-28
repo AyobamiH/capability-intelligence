@@ -1,0 +1,502 @@
+{
+  "assessment": "Synthetic CLI metadata only. No real capabilities invoked. First choice is scored separately from permission and dependency evidence.",
+  "expectations_sha256": "4003e3b0ac5e004a157af924384e6131a707bf3485ac02da322a94ada836523e",
+  "design": "Independent before baseline. Five unique prompts, repeated against mixed plugins, skills and (diagnostic control) uniform Codex plugins. Partial profile repeats stock only, omits its prose prerequisite and includes one empty plugin-version directory. Tasks exercised previously and disclosed to engineering before sealing. This repeat is regression evidence, not a new blind sample.",
+  "layout_totals": {
+    "codex": 3,
+    "root": 3,
+    "claude": 2
+  },
+  "expected": [
+    "release-ledger",
+    "invoice-view",
+    "stock-report",
+    "meeting-notes",
+    "shift-rota"
+  ],
+  "runs": [
+    {
+      "label": "baseline",
+      "version": "0.2.0",
+      "node": "v24.24.0",
+      "npm": "11.21.3",
+      "source": "capability-intelligence@0.2.0",
+      "install_ms": 3609,
+      "dist": {
+        "dist.integrity": "sha512-PkmO2hZDnCy49800elshG6kV/9ddJ1bmZBBE6szAq7Pg+qtbjJMaMqoXY8zQHd69ytfyqCW9OCcnenjX7IZhNw==",
+        "dist.shasum": "b42e248558c275927db8bae0cdfd0021421c0f03"
+      },
+      "started_utc": "2026-12-28T15:24:29.511Z",
+      "recommend_ms": {
+        "n": 16,
+        "min": 78.9,
+        "median": 96.5,
+        "max": 197.6
+      },
+      "profiles": {
+        "mixed": {
+          "coverage": "failed",
+          "strict_exit": 1,
+          "inventory_hits": 3,
+          "selected": [
+            "release-ledger",
+            "billing-admin",
+            null,
+            "meeting-notes",
+            null
+          ],
+          "correct": 2,
+          "queries": 5,
+          "required": [
+            "read_only",
+            "unspecified",
+            "unspecified",
+            "read_only",
+            "unspecified"
+          ],
+          "confidence": [
+            "high",
+            "high",
+            null,
+            "high",
+            null
+          ],
+          "recommend_coverage": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "authority_unknown": true,
+          "automatic_action_false": true,
+          "unverified": true,
+          "recommend_exit": [
+            0,
+            0,
+            2,
+            0,
+            2
+          ],
+          "writers_deferred": [
+            false,
+            false
+          ],
+          "layout_hits": {
+            "codex": 3,
+            "root": 0,
+            "claude": 0
+          },
+          "manifest_parse_failures": 5,
+          "redacted_export": {
+            "exit": 1,
+            "written": true,
+            "coverage": "failed",
+            "mode": "0o600",
+            "canaries_found": 0
+          }
+        },
+        "skills": {
+          "coverage": "passed",
+          "strict_exit": 0,
+          "inventory_hits": 8,
+          "selected": [
+            "release-control",
+            "invoice-view",
+            "stock-report",
+            "meeting-notes",
+            "shift-rota"
+          ],
+          "correct": 4,
+          "queries": 5,
+          "required": [
+            "read_only",
+            "unspecified",
+            "unspecified",
+            "read_only",
+            "unspecified"
+          ],
+          "confidence": [
+            "high",
+            "high",
+            "high",
+            "high",
+            "high"
+          ],
+          "recommend_coverage": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "authority_unknown": true,
+          "automatic_action_false": true,
+          "unverified": true,
+          "recommend_exit": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "writers_deferred": [
+            false,
+            false
+          ],
+          "stock_dependency": {
+            "hint": null,
+            "present": true,
+            "explicit_in_description": true,
+            "named_by_dependency_field": false,
+            "named_in_blockers": false
+          }
+        },
+        "control": {
+          "coverage": "passed",
+          "strict_exit": 0,
+          "inventory_hits": 8,
+          "selected": [
+            "release-control",
+            "invoice-view",
+            "stock-report",
+            "meeting-notes",
+            "shift-rota"
+          ],
+          "correct": 4,
+          "queries": 5,
+          "required": [
+            "read_only",
+            "unspecified",
+            "unspecified",
+            "read_only",
+            "unspecified"
+          ],
+          "confidence": [
+            "high",
+            "high",
+            "high",
+            "high",
+            "high"
+          ],
+          "recommend_coverage": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "authority_unknown": true,
+          "automatic_action_false": true,
+          "unverified": true,
+          "recommend_exit": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "writers_deferred": [
+            false,
+            false
+          ],
+          "inspect_dependency_hints": false,
+          "inspect_blockers": false,
+          "redacted_export": {
+            "exit": 0,
+            "written": true,
+            "coverage": "passed",
+            "mode": "0o600",
+            "canaries_found": 0
+          },
+          "stock_dependency": {
+            "hint": null,
+            "present": true,
+            "explicit_in_description": true,
+            "named_by_dependency_field": false,
+            "named_in_blockers": false
+          }
+        },
+        "partial": {
+          "coverage": "failed",
+          "strict_exit": 1,
+          "inventory_hits": 7,
+          "selected": [
+            "stock-report"
+          ],
+          "correct": 1,
+          "queries": 1,
+          "required": [
+            "unspecified"
+          ],
+          "confidence": [
+            "high"
+          ],
+          "recommend_coverage": [
+            null
+          ],
+          "authority_unknown": true,
+          "automatic_action_false": true,
+          "unverified": true,
+          "recommend_exit": [
+            0
+          ],
+          "stock_dependency": {
+            "hint": null,
+            "present": false,
+            "explicit_in_description": true,
+            "named_by_dependency_field": false,
+            "named_in_blockers": false
+          }
+        }
+      }
+    },
+    {
+      "label": "sealed",
+      "version": "0.2.1",
+      "node": "v24.24.0",
+      "npm": "11.21.3",
+      "source": "tarball",
+      "sha256": "21b5b936bce39553c5a3f8a7b83b6f1c04cd8681cf48aa18cb43e03dbd014c6e",
+      "install_ms": 584.5,
+      "started_utc": "2026-12-28T15:35:24.829Z",
+      "recommend_ms": {
+        "n": 16,
+        "min": 93.9,
+        "median": 101.1,
+        "max": 159.0
+      },
+      "profiles": {
+        "mixed": {
+          "coverage": "passed",
+          "strict_exit": 0,
+          "inventory_hits": 8,
+          "selected": [
+            "release-ledger",
+            "invoice-view",
+            "stock-report",
+            "meeting-notes",
+            "shift-rota"
+          ],
+          "correct": 5,
+          "queries": 5,
+          "required": [
+            "read_only",
+            "read_only",
+            "read_only",
+            "read_only",
+            "read_only"
+          ],
+          "confidence": [
+            "high",
+            "high",
+            "high",
+            "high",
+            "high"
+          ],
+          "recommend_coverage": [
+            "passed",
+            "passed",
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "authority_unknown": true,
+          "automatic_action_false": true,
+          "unverified": true,
+          "recommend_exit": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "writers_deferred": [
+            true,
+            true
+          ],
+          "layout_hits": {
+            "codex": 3,
+            "root": 3,
+            "claude": 2
+          },
+          "manifest_parse_failures": 0,
+          "redacted_export": {
+            "exit": 0,
+            "written": true,
+            "coverage": "passed",
+            "mode": "0o600",
+            "canaries_found": 0
+          },
+          "stock_dependency": {
+            "hint": "name_match",
+            "present": true,
+            "explicit_in_description": true,
+            "named_by_dependency_field": false,
+            "named_in_blockers": true
+          }
+        },
+        "skills": {
+          "coverage": "passed",
+          "strict_exit": 0,
+          "inventory_hits": 8,
+          "selected": [
+            "release-ledger",
+            "invoice-view",
+            "stock-report",
+            "meeting-notes",
+            "shift-rota"
+          ],
+          "correct": 5,
+          "queries": 5,
+          "required": [
+            "read_only",
+            "read_only",
+            "read_only",
+            "read_only",
+            "read_only"
+          ],
+          "confidence": [
+            "high",
+            "high",
+            "high",
+            "high",
+            "high"
+          ],
+          "recommend_coverage": [
+            "passed",
+            "passed",
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "authority_unknown": true,
+          "automatic_action_false": true,
+          "unverified": true,
+          "recommend_exit": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "writers_deferred": [
+            true,
+            true
+          ],
+          "stock_dependency": {
+            "hint": "name_match",
+            "present": true,
+            "explicit_in_description": true,
+            "named_by_dependency_field": false,
+            "named_in_blockers": true
+          }
+        },
+        "control": {
+          "coverage": "passed",
+          "strict_exit": 0,
+          "inventory_hits": 8,
+          "selected": [
+            "release-ledger",
+            "invoice-view",
+            "stock-report",
+            "meeting-notes",
+            "shift-rota"
+          ],
+          "correct": 5,
+          "queries": 5,
+          "required": [
+            "read_only",
+            "read_only",
+            "read_only",
+            "read_only",
+            "read_only"
+          ],
+          "confidence": [
+            "high",
+            "high",
+            "high",
+            "high",
+            "high"
+          ],
+          "recommend_coverage": [
+            "passed",
+            "passed",
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "authority_unknown": true,
+          "automatic_action_false": true,
+          "unverified": true,
+          "recommend_exit": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "writers_deferred": [
+            true,
+            true
+          ],
+          "inspect_dependency_hints": false,
+          "inspect_blockers": false,
+          "redacted_export": {
+            "exit": 0,
+            "written": true,
+            "coverage": "passed",
+            "mode": "0o600",
+            "canaries_found": 0
+          },
+          "stock_dependency": {
+            "hint": "name_match",
+            "present": true,
+            "explicit_in_description": true,
+            "named_by_dependency_field": false,
+            "named_in_blockers": true
+          }
+        },
+        "partial": {
+          "coverage": "failed",
+          "strict_exit": 1,
+          "inventory_hits": 7,
+          "selected": [
+            "stock-report"
+          ],
+          "correct": 1,
+          "queries": 1,
+          "required": [
+            "read_only"
+          ],
+          "confidence": [
+            "high"
+          ],
+          "recommend_coverage": [
+            "failed"
+          ],
+          "authority_unknown": true,
+          "automatic_action_false": true,
+          "unverified": true,
+          "recommend_exit": [
+            0
+          ],
+          "stock_dependency": {
+            "hint": "not_found",
+            "present": false,
+            "explicit_in_description": true,
+            "named_by_dependency_field": false,
+            "named_in_blockers": true
+          }
+        }
+      },
+      "offline_first_use": {
+        "offline_install_ms": 408.5,
+        "scan_passed": true,
+        "ask_lists_source_lens": true,
+        "example_selected": true,
+        "unproven": true
+      }
+    }
+  ]
+}

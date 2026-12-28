@@ -6,65 +6,88 @@ export { authorityClass } from "./recommend-policy.js";
 export function recommendCapability(inventory, outcome, options = {}) {
   const requestedOutcome = String(outcome || "").trim();
   const intent = outcomeIntent(requestedOutcome);
+  const available = inventory.sources?.filter(source => source.status === "available").length ?? null;
+  const coverage = {
+    status: inventory.coverage?.status ?? "unknown",
+    available, absent: inventory.sources?.filter(source => source.status === "absent").length ?? null,
+    artifacts: inventory.artifacts.length,
+    failures: inventory.coverage?.failures?.length ?? 0,
+    limitation: inventory.coverage?.status === "failed"
+      ? "Incomplete inventory: run capability doctor to review source failures. Better matches may be missing."
+      : !inventory.artifacts.length
+        ? "No metadata found. Check the source list with capability coverage and select the intended profile with --home."
+        : "Only available allowlisted metadata was compared. Match confidence does not establish readiness.",
+  };
   const boundary = [
     "No capability was installed, enabled, authenticated, or invoked.",
     "Execution requires a separate authority decision outside this recommendation.",
   ];
 
-  if (!requestedOutcome || !intent.rawTerms.length) {
+  // Avoid choosing a domain or operation that the operator did not specify.
+  const focus = intent.rawTerms.filter(term => !["can", "could", "you", "would", "like", "please",
+    "create", "generate", "prepare", "find", "show", "identify", "available", "inventory"].includes(term));
+  const ambiguous = focus.every(term => ["application", "pack", "packs"].includes(term)) ||
+    focus.every(term => ["documents", "processing"].includes(term));
+  if (!requestedOutcome || !intent.rawTerms.length || ambiguous) {
     return {
       outcome: requestedOutcome,
+      coverage,
       status: "outcome_too_broad",
       requiredAuthority: intent.requiredAuthority,
       automaticAction: false,
       recommendation: null,
       alternatives: [],
       deferred: [],
-      nextSafeStep: "Describe a concrete task and target, such as: review a GitHub pull request.",
+      nextSafeStep: "Specify the task, domain and output, for example a job application pack or text extraction from a PDF.",
       boundary,
     };
   }
 
-  const recommendationQuery = [requestedOutcome, ...intent.rawTerms, ...intent.conceptTerms].join(" ");
+  const recommendationQuery = [intent.primaryClause, ...intent.rawTerms, ...intent.conceptTerms].join(" ");
   const candidates = rankedArtifactMatches(inventory, { query: recommendationQuery })
+    // Automatic hooks and manifest declarations are evidence for inspection,
+    // not independently selectable substitutes for a provider.
+    .filter(({ artifact }) => !artifact.metadata?.declarationKind && artifact.type !== "hook")
     .map((record) => candidateRecord(record, intent))
-    .filter((record) => record.matchEvidence.directTerms.length
-      || record.matchEvidence.conceptTerms.length
-      || record.matchEvidence.nameAlignedTerms.length)
+    .filter(record => record.matchEvidence.sufficient && record.artifact.lifecycle.present !== "no")
     .sort(compareCandidates);
-  const unique = uniqueCandidates(candidates);
-  const selectable = unique.filter((candidate) => !["write", "destructive"].includes(candidate.authority));
-  const recommendation = selectable[0] || unique[0] || null;
+  const selectable = uniqueCandidates(candidates.filter(candidate =>
+    !candidate.matchEvidence.conflict && !["write", "destructive", "sensitive_access"].includes(candidate.authority)));
+  const deferred = uniqueCandidates(candidates.filter(candidate =>
+    candidate.matchEvidence.conflict || ["write", "destructive", "sensitive_access"].includes(candidate.authority)))
+    .slice(0, options.deferredLimit || 5)
+    .map(({ artifact, authority, matchEvidence }) => ({
+      id: artifact.id, name: artifact.name, authority,
+      reason: matchEvidence.conflict ? "Description indicates a possible external or destructive effect."
+        : "Requires separate review of elevated authority.",
+    }));
+  const recommendation = selectable[0] || null;
 
   if (!recommendation) {
     return {
       outcome: requestedOutcome,
+      coverage,
       status: "no_candidate",
       requiredAuthority: intent.requiredAuthority,
       automaticAction: false,
       recommendation: null,
       alternatives: [],
-      deferred: [],
-      nextSafeStep: "Inspect source coverage, then add or discover a capability under a separate objective.",
+      deferred,
+      nextSafeStep: deferred.length ? "Review deferred effects and permissions. No suitable lower-authority match was found."
+        : "Check capability coverage and clarify the task. No suitable match was established.",
       boundary,
     };
   }
 
   const alternatives = selectable
-    .filter((candidate) => candidate.artifact.id !== recommendation.artifact.id)
+    .filter(candidate => candidate.artifact.id !== recommendation.artifact.id &&
+      candidate.matchEvidence.intentCoverage >= 0.3 &&
+      candidate.matchEvidence.supported.length >= Math.max(1, recommendation.matchEvidence.supported.length * 0.6))
     .slice(0, options.alternativeLimit || 4);
-  const deferred = unique
-    .filter((candidate) => ["write", "destructive"].includes(candidate.authority))
-    .slice(0, options.deferredLimit || 5)
-    .map((candidate) => ({
-      id: candidate.artifact.id,
-      name: candidate.artifact.name,
-      authority: candidate.authority,
-      reason: `${candidate.authority} authority is not selected automatically`,
-    }));
-
+  for (const selected of [recommendation, ...alternatives]) explainPrerequisites(selected, inventory);
   return {
     outcome: requestedOutcome,
+    coverage,
     status: "candidate_found",
     confidence: confidence(recommendation),
     requiredAuthority: intent.requiredAuthority,
@@ -75,6 +98,31 @@ export function recommendCapability(inventory, outcome, options = {}) {
     nextSafeStep: nextSafeStep(recommendation),
     boundary,
   };
+}
+
+// A single explicitly named prerequisite can be compared with the snapshot.
+// Names in prose are hints, never evidence of permission or operational access.
+function explainPrerequisites(candidate, inventory) {
+  const { artifact, blockers } = candidate;
+  const references = artifact.description.matchAll(
+    /(?:^|[.;]\s*)requires\s+([a-z0-9][a-z0-9_-]{0,78})(?=\s*(?:[.;]|$))/gi,
+  );
+  const hints = new Set();
+  for (const [, name] of references) {
+    if (!/[-_]/.test(name)) continue;
+    hints.add(name.toLowerCase());
+  }
+  if (!hints.size) return;
+  artifact.dependencyHints = [];
+  for (const name of hints) {
+    const matches = inventory.artifacts.filter(other => other.id !== artifact.id &&
+      other.lifecycle.present === "yes" && other.name.toLowerCase() === name);
+    const status = !matches.length ? "not_found" : matches.length === 1 ? "name_match" : "ambiguous";
+    artifact.dependencyHints.push({ name, source: "description", status });
+    const explanation = { not_found: "not found in this inventory", name_match: "name found; readiness is not proven",
+      ambiguous: "multiple matching names; verify which is required" };
+    blockers.push("Possible prerequisite " + name + ": " + explanation[status]);
+  }
 }
 
 function candidateRecord({ artifact, score, matched }, intent) {
@@ -93,6 +141,9 @@ function candidateRecord({ artifact, score, matched }, intent) {
       ...policy.nameAlignedTerms,
     ])],
     matchEvidence: {
+      supported: policy.supported,
+      sufficient: policy.sufficient,
+      conflict: policy.conflict,
       directTerms: policy.directTerms,
       conceptTerms: policy.conceptTerms,
       nameAlignedTerms: policy.nameAlignedTerms,
@@ -116,6 +167,9 @@ function recommendationArtifact(artifact) {
     capabilities: artifact.capabilities,
     lifecycle: artifact.lifecycle,
     risk: artifact.risk,
+    classificationEvidence: artifact.classificationEvidence,
+    permissionLevel: artifact.metadata.permissionLevel ?? null,
+    dependencies: artifact.metadata.provider ? [artifact.metadata.provider] : null,
   };
 }
 
@@ -147,7 +201,7 @@ function readinessBlockers(lifecycle) {
 
 function confidence(candidate) {
   const evidence = candidate.matchEvidence;
-  if (evidence.nameAlignedTerms.length >= 2 || evidence.directTerms.length >= 3) return "high";
+  if (evidence.supported.length >= 2 && evidence.intentCoverage >= 0.5) return "high";
   if (evidence.nameAlignedTerms.length >= 1
     || evidence.directTerms.length >= 2
     || (evidence.directTerms.length && evidence.conceptTerms.length)) return "medium";
@@ -155,9 +209,6 @@ function confidence(candidate) {
 }
 
 function nextSafeStep(candidate) {
-  if (["write", "destructive"].includes(candidate.authority)) {
-    return "No lower-authority candidate was found. Inspect this candidate and obtain explicit authority before any use.";
-  }
   if (candidate.blockers.length) {
     return `Inspect the candidate, then prove its readiness gates: ${candidate.blockers.join("; ")}.`;
   }
@@ -175,7 +226,9 @@ function uniqueCandidates(candidates) {
 }
 
 function compareCandidates(left, right) {
-  return right.recommendationScore - left.recommendationScore
+  return right.matchEvidence.supported.length - left.matchEvidence.supported.length
+    || Number(right.authorityAlignment === "compatible") - Number(left.authorityAlignment === "compatible")
+    || right.recommendationScore - left.recommendationScore
     || right.queryScore - left.queryScore
     || left.artifact.name.localeCompare(right.artifact.name)
     || left.artifact.id.localeCompare(right.artifact.id);

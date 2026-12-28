@@ -2,7 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
-## Unreleased
+## Unreleased — 0.2.1 candidate
+
+- Recognise root and Claude-style manifests inside the installed cache. Retain strict failures on genuine gaps, ambiguous layouts and identity conflicts. Distinguish declared versions from opaque revision keys. Disambiguate colliding provider IDs across cache paths. Re-observe affected artefacts when IDs or fingerprints change.
+- Link skills to known providers, flag explicit single-name prerequisites as hints, and defer administrative and rollback effects during inspection. Leave installation unknown for declared app and MCP integrations and exclude bare declarations and automatic hooks from recommendations.
+- Explain source gaps, descriptions, authority, dependencies and readiness alongside advisory matches. Show unknown skill risk when no effects are established, preserve distinct opaque IDs and reduce misleading name matches and separate prohibited actions from requested outcomes.
+- Read CRLF/BOM skill metadata, distinguish cache versions from matching manifests and report conflicting tool hints. Reject unsafe links and withhold private values across output surfaces.
+- Bind local observations to stronger content fingerprints, reject ambiguous duplicate observations and keep structural-only matches stale. Re-observe before using old evidence.
+- Add loopback advice, redacted download, keyboard inspection and empty-profile guidance. No execution, installation or remote service added.
 
 ## 0.2.0 - 2026-10-09
 

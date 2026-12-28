@@ -6,7 +6,7 @@ import path from "node:path";
 const targetUrl = process.env.CAPABILITY_INTELLIGENCE_URL || "http://127.0.0.1:4317";
 const screenshotDirectory = process.env.CAPABILITY_INTELLIGENCE_SCREENSHOT_DIR;
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "capability-intelligence-chrome-"));
-const chrome = spawn("google-chrome", [
+const chrome = spawn(process.env.CAPABILITY_INTELLIGENCE_CHROME || "google-chrome", [
   "--headless=new",
   "--disable-gpu",
   "--no-sandbox",
