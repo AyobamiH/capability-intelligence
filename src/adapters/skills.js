@@ -1,3 +1,4 @@
+import { possibleEffect } from "../effects.js";
 import fs from "node:fs";
 import path from "node:path";
 import { createArtifact, componentRisk } from "../model.js";
@@ -44,6 +45,8 @@ export function parseSkillFile(filePath, context) {
       ? componentRisk("helper-script")
       : { level: "unknown", reasons: ["skill effects not established by metadata"] },
     metadata: {
+      ...(context.provider ? { provider: context.provider } : {}),
+      ...(possibleEffect(description) ? { effectCaution: true } : {}),
       sourceDigest: stableHash(JSON.stringify([context.identityPath || context.relativeLocation, text]), 64),
       category: safeText(frontmatter.category, 80) || null,
       status: safeText(frontmatter.status, 40) || null,

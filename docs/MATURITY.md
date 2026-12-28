@@ -4,6 +4,10 @@
 
 Capability Intelligence is an MIT-licensed, public-source, public-npm, local-first alpha with a proven read-only inventory core, deterministic query surfaces, strict coverage accounting, bounded loopback inspection, and an explicit observed-receipt overlay. Version `0.2.0` is verified on npm. It is useful to one technical operator and has synthetic integration coverage. Distribution does not make it a hosted service, capability executor, or cryptographic attestation system.
 
+## Acceptance extension — 28 December 2026
+
+A second operator exercise exposed incomplete manifest discovery and an inspection task selecting a retry/rollback tool. The revised 0.2.1 candidate recognises three fixed cache layouts, exposes the difference between a declared version and an opaque revision, and treats explicitly named prerequisites as unverified hints. The previous five missing-manifest errors on two profiles were an adapter limitation: four manifests were at the version root and one in the Claude layout. Truly incomplete caches must still fail. Manifest app and MCP declarations do not prove installation and cannot be recommended independently. Keep CI-017 open through protected validation, release and fresh registry replay. No commercial or external adoption inference follows.
+
 ## Customer acceptance — 27 December 2026
 
 Keep the local-first alpha designation. The independent npm 0.2.0 exercise achieved 10/10 intended results with ordinary names but only 1/10 when conflicting names were added. A green scan can also mean zero available sources. See the repository evaluation in `docs/evaluations/2026-12-27` and issue #5. The 0.2.1 correction is a candidate. Do not infer production acceptance from synthetic regression success or a tarball installation. CI-017 needs exact revision checks and a fresh independent registry exercise. No human adoption or commercial demand is established.

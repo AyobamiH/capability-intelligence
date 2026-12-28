@@ -45,6 +45,9 @@ export function recommendCapability(inventory, outcome, options = {}) {
 
   const recommendationQuery = [intent.primaryClause, ...intent.rawTerms, ...intent.conceptTerms].join(" ");
   const candidates = rankedArtifactMatches(inventory, { query: recommendationQuery })
+    // Automatic hooks and manifest declarations are evidence for inspection,
+    // not independently selectable substitutes for a provider.
+    .filter(({ artifact }) => !artifact.metadata?.declarationKind && artifact.type !== "hook")
     .map((record) => candidateRecord(record, intent))
     .filter(record => record.matchEvidence.sufficient && record.artifact.lifecycle.present !== "no")
     .sort(compareCandidates);
@@ -81,6 +84,7 @@ export function recommendCapability(inventory, outcome, options = {}) {
       candidate.matchEvidence.intentCoverage >= 0.3 &&
       candidate.matchEvidence.supported.length >= Math.max(1, recommendation.matchEvidence.supported.length * 0.6))
     .slice(0, options.alternativeLimit || 4);
+  for (const selected of [recommendation, ...alternatives]) explainPrerequisites(selected, inventory);
   return {
     outcome: requestedOutcome,
     coverage,
@@ -94,6 +98,31 @@ export function recommendCapability(inventory, outcome, options = {}) {
     nextSafeStep: nextSafeStep(recommendation),
     boundary,
   };
+}
+
+// A single explicitly named prerequisite can be compared with the snapshot.
+// Names in prose are hints, never evidence of permission or operational access.
+function explainPrerequisites(candidate, inventory) {
+  const { artifact, blockers } = candidate;
+  const references = artifact.description.matchAll(
+    /(?:^|[.;]\s*)requires\s+([a-z0-9][a-z0-9_-]{0,78})(?=\s*(?:[.;]|$))/gi,
+  );
+  const hints = new Set();
+  for (const [, name] of references) {
+    if (!/[-_]/.test(name)) continue;
+    hints.add(name.toLowerCase());
+  }
+  if (!hints.size) return;
+  artifact.dependencyHints = [];
+  for (const name of hints) {
+    const matches = inventory.artifacts.filter(other => other.id !== artifact.id &&
+      other.lifecycle.present === "yes" && other.name.toLowerCase() === name);
+    const status = !matches.length ? "not_found" : matches.length === 1 ? "name_match" : "ambiguous";
+    artifact.dependencyHints.push({ name, source: "description", status });
+    const explanation = { not_found: "not found in this inventory", name_match: "name found; readiness is not proven",
+      ambiguous: "multiple matching names; verify which is required" };
+    blockers.push("Possible prerequisite " + name + ": " + explanation[status]);
+  }
 }
 
 function candidateRecord({ artifact, score, matched }, intent) {

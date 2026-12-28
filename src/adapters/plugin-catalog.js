@@ -1,3 +1,4 @@
+import { possibleEffect } from "../effects.js";
 import fs from "node:fs";
 import path from "node:path";
 import { createArtifact, componentRisk } from "../model.js";
@@ -89,6 +90,7 @@ export function scanPluginCatalog(config, installedManifests = new Set()) {
             ? { level: "medium", reasons: ["plugin contains executable integration surfaces"] }
             : { level: "low", reasons: [] },
           metadata: {
+            ...([manifest.description, manifest.interface?.shortDescription].some(possibleEffect) ? { effectCaution: true } : {}),
             manifestDigest,
             version: safeText(manifest.version, 40) || null,
             category: safeText(manifest.interface?.category, 80) || null,
@@ -144,6 +146,7 @@ export function scanPluginCatalog(config, installedManifests = new Set()) {
             source: "codex-plugin-catalog",
             hosts: ["codex"],
             installed: false,
+            provider: pluginId,
             identityPath: [manifest.name, relative],
             relativeLocation: `plugin:${slug}/${relative}`,
           });

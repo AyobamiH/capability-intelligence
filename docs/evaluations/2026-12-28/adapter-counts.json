@@ -1,0 +1,150 @@
+{
+  "summary": {
+    "artifacts": 33,
+    "sourcesAvailable": 14,
+    "sourcesAbsent": 0,
+    "byType": {
+      "app-integration": 3,
+      "app-tool": 2,
+      "command": 1,
+      "connector": 2,
+      "documentation-control": 1,
+      "helper-script": 2,
+      "mcp-server": 3,
+      "plugin": 6,
+      "plugin-installation": 2,
+      "resource-provider": 1,
+      "schema": 1,
+      "skill": 7,
+      "template": 1,
+      "workflow-route": 1
+    },
+    "byRisk": {
+      "critical": 1,
+      "low": 7,
+      "medium": 16,
+      "unknown": 9
+    },
+    "lifecycleYes": {
+      "discovered": 33,
+      "installed": 17,
+      "present": 33
+    }
+  },
+  "sources": [
+    {
+      "id": "claude-skills",
+      "status": "available",
+      "records": 1,
+      "represented": 1,
+      "parseFailures": 0,
+      "deduplicated": 0
+    },
+    {
+      "id": "codex-app-directory",
+      "status": "available",
+      "records": 3,
+      "represented": 2,
+      "parseFailures": 0,
+      "deduplicated": 1
+    },
+    {
+      "id": "codex-app-tools",
+      "status": "available",
+      "records": 2,
+      "represented": 2,
+      "parseFailures": 0,
+      "deduplicated": 0
+    },
+    {
+      "id": "codex-installed-plugin-cache",
+      "status": "available",
+      "records": 7,
+      "represented": 7,
+      "parseFailures": 0,
+      "deduplicated": 0
+    },
+    {
+      "id": "codex-plugin-bundled-skills",
+      "status": "available",
+      "records": 2,
+      "represented": 2,
+      "parseFailures": 0,
+      "deduplicated": 0
+    },
+    {
+      "id": "codex-plugin-declared-integrations",
+      "status": "available",
+      "records": 2,
+      "represented": 2,
+      "parseFailures": 0,
+      "deduplicated": 0
+    },
+    {
+      "id": "codex-plugin-manifests",
+      "status": "available",
+      "records": 3,
+      "represented": 3,
+      "parseFailures": 0,
+      "deduplicated": 0
+    },
+    {
+      "id": "codex-plugin-marketplace-index",
+      "status": "available",
+      "records": 3,
+      "represented": 3,
+      "parseFailures": 0,
+      "deduplicated": 0
+    },
+    {
+      "id": "codex-user-skills",
+      "status": "available",
+      "records": 1,
+      "represented": 1,
+      "parseFailures": 0,
+      "deduplicated": 0
+    },
+    {
+      "id": "coding-workflow-library",
+      "status": "available",
+      "records": 8,
+      "represented": 8,
+      "parseFailures": 0,
+      "deduplicated": 0
+    },
+    {
+      "id": "openclaw-bundled-plugins",
+      "status": "available",
+      "records": 1,
+      "represented": 1,
+      "parseFailures": 0,
+      "deduplicated": 0
+    },
+    {
+      "id": "openclaw-local-extensions",
+      "status": "available",
+      "records": 1,
+      "represented": 1,
+      "parseFailures": 0,
+      "deduplicated": 0
+    },
+    {
+      "id": "openclaw-managed-plugins",
+      "status": "available",
+      "records": 1,
+      "represented": 1,
+      "parseFailures": 0,
+      "deduplicated": 0
+    },
+    {
+      "id": "shared-agent-skills",
+      "status": "available",
+      "records": 1,
+      "represented": 1,
+      "parseFailures": 0,
+      "deduplicated": 0
+    }
+  ],
+  "coverage": "passed",
+  "unlabelled": 2
+}

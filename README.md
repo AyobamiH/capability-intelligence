@@ -38,13 +38,13 @@ npm install --global capability-intelligence@0.2.0
 capability-intelligence coverage
 ```
 
-Node.js 20 or newer is required. Both `capability` and `capability-intelligence` are installed. This branch prepares **0.2.1**. The current 0.2.0 release can over-rank misleading names: check descriptions with `inspect ID --json` and run `coverage` separately. The integrated advice, download and coverage improvements below require the candidate.
+Node.js 20 or newer is required. Both `capability` and `capability-intelligence` are installed. This branch prepares **0.2.1**. The current 0.2.0 release can over-rank misleading names: check descriptions with `inspect ID --json` and run `coverage` separately. The integrated advice, download and coverage improvements below require the candidate. To evaluate a separately supplied and verified candidate tarball, run `npm install --prefix ./trial --offline --ignore-scripts --no-audit --no-fund ./capability-intelligence-0.2.1.tgz` in an empty test directory and use `./trial/node_modules/.bin/capability` (Windows: `.\trial\node_modules\.bin\capability.cmd`) in the examples.
 
 ## First decision
 
 1. Run `capability scan --summary`. A pass reconciles detected records; it does not mean every source exists. For zero records, run `capability coverage`. Use `--home PATH` on each command to select another profile root (the parent of .agents, .codex etc.). Windows and WSL profiles are distinct. No login is needed.
 2. Search with `capability ask "inspect a repository"`. Ask lists matches; `capability recommend "inspect repository structure without modifying files"` advises on the full snapshot. Search can include partial matches. Name the output and domain. Skill metadata alone does not establish low risk. Exit 2 means no match or clarification needed. A recommendation may still have incomplete coverage: use `capability doctor` to investigate; strict coverage failures exit 1.
-3. Copy a returned ID into `capability inspect ID --json`. Compare the description, source, permission hints, dependencies and readiness gaps. Unknown permissions are not approval. A high match is about the task, not execution. Check the provider independently before using anything.
+3. Copy a returned ID into `capability inspect ID --json`. Compare the description, source, permission hints, dependencies and readiness gaps. Unknown permissions are not approval. A high match is about the task, not execution. For a description like `Requires warehouse-connection.`, use `capability recommend "Report stock shortages" --json` to check `recommendation.artifact.dependencyHints` and `recommendation.blockers`: a name can be missing, ambiguous or present without proving readiness. The CLI never opens the referenced service. App and MCP declarations do not establish installation. These declarations and automatic hooks are visible in inventory but excluded from advice. Check the provider independently before using anything.
 4. Run `capability export --redacted --output ./inventory.json`. Review names, labels and IDs before sharing. To remove a global installation use `npm uninstall --global capability-intelligence`; exported files and sources remain yours.
 
 **Empty profile example:** in a new scratch directory create `.agents/skills/source-lens/SKILL.md` with just this synthetic metadata:
@@ -75,7 +75,7 @@ The default scanner uses an allowlist rooted at the current user's home director
 - shared `.agents/skills`
 - Claude skills
 - the local Codex plugin catalogue and marketplace policy, including visible `present=no` placeholders for indexed entries whose manifests are not materialized
-- installed Codex plugin metadata
+- installed Codex cache metadata: a single `.codex-plugin/plugin.json`, `.claude-plugin/plugin.json` or `plugin.json` at each cached version root. A directory name alone never proves the active version
 - cached app-tool schemas and safety annotations
 - cached app-directory connector metadata
 - OpenClaw bundled, local-extension, and managed-package plugin manifests

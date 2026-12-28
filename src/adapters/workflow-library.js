@@ -62,6 +62,7 @@ export function scanWorkflowLibrary(config) {
         source: "coding-workflow-library",
         hosts: ["local-cli", "codex", "openclaw"],
         installed: true,
+        provider: providerId,
         relativeLocation: relative,
       });
       artifacts.push(skill);

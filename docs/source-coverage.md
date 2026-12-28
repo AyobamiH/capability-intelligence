@@ -104,6 +104,14 @@ Strict mode fails when:
 - duplicate artifact identifiers would overwrite records;
 - an adapter reports an internal error.
 
+## Installed cache layouts
+
+Under the existing `.codex/plugins/cache/<marketplace>/<plugin>/<revision>` allowlist, inspect exactly one regular, unlinked manifest at `.codex-plugin/plugin.json`, `.claude-plugin/plugin.json` or `plugin.json`. All require a matching plugin name. The two additional layouts require an exact version match. A native revision key can be an opaque cache identifier. The displayed version is the manifest declaration or unknown, never a claim of activation. Multiple manifest layouts in one directory are ambiguous; do not choose silently. Missing, unsafe, malformed or contradictory data fails strict coverage. Inspect source diagnostics and repair the provider through its normal owner; never delete evidence to make the scan pass.
+
+Skill providers are recorded as relationships. Integration fields report declaration shape only; no referenced endpoint, .mcp.json, auth file or install URL is opened.
+
 ## Interpreting a snapshot
 
 The candidate matches catalogue installation to the parsed manifest, not a directory name. Cached versions remain separate, active version unknown. A missing cached manifest, contradictory explicit versions or conflicting app authority hints fail strict coverage; a known marketplace placeholder is accounted for but unavailable. Linked roots are rejected and linked recursive entries skipped. Only frontmatter supplies skill descriptions. Both absent sources and a zero-record inventory can reconcile successfully.
+
+Colliding cached provider names and revisions include a path-derived digest in their ID to keep child records joined to the right installation. Re-inspect after cache changes. A description can flag a possible effect even if the shorter display text omits it.

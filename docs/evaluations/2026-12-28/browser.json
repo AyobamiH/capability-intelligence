@@ -1,0 +1,61 @@
+{
+  "browser": "158.0.8127.0",
+  "axe": "4.14.1",
+  "accessChecks": "403 host, origin, cross-site; 405 POST; 400 private query",
+  "parity": "recommend + inspect identical to CLI",
+  "desktop": [],
+  "mobile": [],
+  "repositoryAudit": {
+    "status": "passed",
+    "results": [
+      {
+        "viewport": {
+          "width": 320,
+          "height": 800
+        },
+        "title": "Capability Intelligence",
+        "viewportWidth": 320,
+        "documentWidth": 320,
+        "bodyWidth": 320,
+        "coverageRight": 300,
+        "coverageWidth": 277,
+        "coverageScrollWidth": 277,
+        "coverageHeight": 54,
+        "coverageScrollHeight": 54,
+        "coverageChildrenFit": true,
+        "tableRight": 307,
+        "rowCount": 24,
+        "coverageText": "Source accounting passed0 unlabelled manifests retained"
+      },
+      {
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "title": "Capability Intelligence",
+        "viewportWidth": 1425,
+        "documentWidth": 1425,
+        "bodyWidth": 1425,
+        "coverageRight": 1405,
+        "coverageWidth": 425,
+        "coverageScrollWidth": 425,
+        "coverageHeight": 33,
+        "coverageScrollHeight": 33,
+        "coverageChildrenFit": true,
+        "tableRight": 1002,
+        "rowCount": 24,
+        "coverageText": "Source accounting passed0 unlabelled manifests retained"
+      }
+    ]
+  },
+  "externalBrowserRequests": 0,
+  "download": "browser identical to API, CLI differs only by generatedAt",
+  "states": [
+    "500 + keyboard retry",
+    "filter then reset",
+    "keyboard recommendation and focus",
+    "empty",
+    "incomplete",
+    "same-port restart twice"
+  ]
+}

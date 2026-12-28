@@ -1,5 +1,9 @@
 # Product Decisions
 
+## Cache and prerequisite evidence — 28 December 2026
+
+Two real cache inventories and a separate operator fixture demonstrate that one fixed manifest location misses supported plugin metadata. Accept the three documented locations in the existing root, retaining a single identity check and refusing ambiguous evidence. Do not follow manifest paths or infer the active version. Use exact names for bounded prerequisite hints, not installation or proof of access. An inspection match that also describes privileged writes must be deferred.
+
 ## Customer decision correction — 27 December 2026
 
 Conflicting skill names and partial coverage in real first use justify a patch. Use descriptions to corroborate task fit, defer plausible external effects and state the source scope even when abstaining. This deterministic policy is not semantic understanding. Preserve local-only observations; no second real producer justifies issuer infrastructure (CI-008). No allowlisted evidence selects an active cached version (CI-009). Keep those two investigations conditional. Do not change the hosted, execution or browser roadmap. Existing npm versions are immutable; a fix needs separate protected validation and maintainer approval.
@@ -40,7 +44,7 @@ Seven product-recon handoff/model drafts are retained as a dated historical snap
 
 ## Distribution And Licence
 
-John selected the MIT License and the public repository identity `AyobamiH/capability-intelligence`. MIT permits use, modification, redistribution, sublicensing, and commercial use when the copyright and licence notice are retained, and supplies the software without warranty. The independently verified npm release is `capability-intelligence@0.1.0`; its registry artifact hash matches the locally reviewed tarball. This decision does not approve a hosted launch or weaken runtime authority boundaries.
+John selected the MIT License and the public repository identity `AyobamiH/capability-intelligence`. MIT permits use, modification, redistribution, sublicensing, and commercial use when the copyright and licence notice are retained, and supplies the software without warranty. The first independently verified npm release was `capability-intelligence@0.1.0`; its registry artifact hash matches the locally reviewed tarball. This decision does not approve a hosted launch or weaken runtime authority boundaries.
 
 ## Hosted Direction
 

@@ -22,6 +22,8 @@ Observed receipts are explicit local inputs, not a newly scanned source. The v1 
 
 No hosted import is implemented or approved. Before one exists, it requires a threat model, a reviewed import schema, retention and deletion rules, tenant isolation, and sample-export review.
 
+The installed cache adapter uses fixed manifest locations only. It does not read integration configuration referenced by those manifests. Dependency hints are drawn from already displayable descriptions, not from probes of accounts, configuration or endpoints.
+
 ## Unsafe Source Handling
 
 An adapter must fail closed when a source cannot be parsed safely. Coverage reports the failure without echoing file contents.

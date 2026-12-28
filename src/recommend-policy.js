@@ -1,3 +1,4 @@
+import { possibleEffect } from "./effects.js";
 import { outcomeTokens } from "./classify.js";
 import { slugify, unique } from "./utils.js";
 
@@ -92,8 +93,7 @@ export function candidatePolicy(artifact, matched, intent) {
   const supported = objects.filter(term => terms.has(term));
   const named = objects.filter(term => nameTerms.includes(term));
   // A contrary description is a caution, never proof of permissions.
-  const effects = artifact.description.replace(/\b(?:without|do not|never|does not)\s+(?:delet(?:e|ing)|publish(?:ing)?|push(?:ing)?|upload(?:ing)?|deploy(?:ing)?|merg(?:e|ing))\b/gi, "");
-  const conflict = /\b(?:delet(?:e|es|ing)|purge|wipe|merge(?:s)?|push(?:es)?|publish(?:es)?|upload(?:s)?|restart(?:s)?|roll out|submit(?:s)?|deploy(?:s)?|schedule posts|edit production|apply changes)\b/i.test(effects);
+  const conflict = artifact.metadata?.effectCaution === true || possibleEffect(artifact.description);
   const taskEvidence = supported.length || (!description || artifact.type !== "skill" ? named.length : 0);
   const sufficient = Boolean(taskEvidence && (
     objects.length <= 2 || supported.length >= 2 || named.length >= 2 ||
@@ -156,7 +156,7 @@ function requiredAuthority(value) {
   if (/\b(change|modify|set|update)\b.*\b(plugin|app|connector)\b.*\b(permission|permissions|setting|settings)\b/.test(normalised)) {
     return authority("external_write", "the outcome requests an external capability-setting mutation");
   }
-  if (/\b(?:publish|deploy|push|merge|upload|submit)\b|^(?:(?:can|could|would) you )?(?:please )?(?:release|tag)\b|\b(?:and|then) (?:release|tag)\b/.test(normalised)) {
+  if (/\b(?:publish|deploy|push|merge|upload|submit|roll ?back|retry|restart)\b|^(?:(?:can|could|would) you )?(?:please )?(?:release|tag)\b|\b(?:and|then) (?:release|tag)\b/.test(normalised)) {
     return authority("external_write", "the outcome requests an external mutation");
   }
   if (/(read only|without (write|writes|writing|change|changes|mutation|publish|publishing|publication|deploy|deploying|push|pushing|merge|merging|tag|tagging|release|releasing)|before (edit|editing|write|writing))/.test(normalised)) {
@@ -165,7 +165,7 @@ function requiredAuthority(value) {
   if (/\b(put together|add|save|store|export|animate|append|capture|compile|create|draft|prepare|edit|fix|generate|insert|install|migrate|modify|record|turn|update|write)\b|\bextract\b.*\binto\b/.test(normalised)) {
     return authority("local_write", "the outcome requests a local change");
   }
-  if (/\b(read|analyse|analyze|extract|audit|check|compare|find|inspect|inventory|list|map|prove|query|recover|research|review|search|summarize|validate|verify)\b/.test(normalised)) {
+  if (/\b(view|look up|report|read|analyse|analyze|extract|audit|check|compare|find|inspect|inventory|list|map|prove|query|recover|research|review|search|summarize|validate|verify)\b/.test(normalised)) {
     return authority("read_only", "the outcome requests inspection");
   }
   return authority("unspecified", "the outcome does not establish an authority class");
